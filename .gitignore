@@ -1,0 +1,5 @@
+# Temporary headless-Chrome profiles created by test/audit scripts
+SCRIPTS/.profiles/
+
+# Temporary local probe scripts
+.tmp-*.js

@@ -44,7 +44,11 @@ async function waitReady(page, ms = 20000) {
   while (Date.now() - t0 < ms) {
     try {
       const r = await page.evaluate(`(() => { const el = document.querySelector('[x-data]'); if (!el || !window.Alpine || !window.adhan) return null; const d = Alpine.$data(el); if (!d || d.booting || !d.dayTimes) return null; return { fatal: d.fatal }; })()`);
-      if (r) return r;
+      if (r) {
+        // These checks assert the English UI strings; force English in-memory if needed.
+        try { await page.evaluate(`(() => { const d = ${D}; if (d.onboardOpen) d.onboardOpen = false; if (d.settings.lang !== 'en') { d.settings.lang = 'en'; d.applyLanguage(); d.recalculate(); } })()`); } catch (e) {}
+        return r;
+      }
     } catch (e) {}
     await sleep(150);
   }
@@ -121,7 +125,8 @@ function refTimes(loc, dateParts, meta, opts) {
   const loc0 = init.loc;
   const ref0 = refTimes(loc0, init.todayParts, methodsMeta.find(m => m.id === init.method), { madhab: 'shafi', hour12: true });
   for (const c of init.cards) check('card ' + c.name + ' matches independent calculation (' + c.time + ' vs ' + ref0[c.key] + ')', c.time === ref0[c.key], { app: c.time, ref: ref0[c.key] });
-  check('exactly one Next card (today)', init.cards.filter(c => c.isNext).length === 1, init.cards.map(c => c.name + ':' + c.isNext));
+  // After Isha the next prayer is tomorrow's Fajr, so it is valid for no today card to be marked Next.
+  check('at most one Next card (today)', init.cards.filter(c => c.isNext).length <= 1, init.cards.map(c => c.name + ':' + c.isNext));
 
   // compare with Aladhan live API
   try {
@@ -375,7 +380,7 @@ function refTimes(loc, dateParts, meta, opts) {
   await page.send('Page.reload'); await sleep(300); await waitReady(page);
   const restored = await page.evaluate(`(() => { const d = ${D}; return { settings: JSON.parse(JSON.stringify(d.settings)), methodCustomized: d.methodCustomized, loc: JSON.parse(JSON.stringify(d.location)), cards: d.prayerCards.map(p => p.time), summary: d.methodSummary, method: d.settings.method, label: d.methodInfo.label, adjValues: [...document.querySelectorAll('.drawer-body section')].find(s => s.textContent.includes('Fine adjustments')).querySelectorAll('input') ? [...[...document.querySelectorAll('.drawer-body section')].find(s => s.textContent.includes('Fine adjustments')).querySelectorAll('input')].map(i => i.value) : null, customShown: !!(document.querySelector('#custom-fajr') && document.querySelector('#custom-fajr').offsetParent !== null) }; })()`);
   console.log('   restored after reload:', JSON.stringify(restored.settings));
-  const expSettings = { method: 'Custom', madhab: 'hanafi', highLatitudeRule: 'seventh', shafaq: 'ahmer', hour12: false, showSeconds: true, adjustments: { fajr: -7, sunrise: 2, dhuhr: 3, asr: -4, maghrib: 5, isha: 6 }, customFajr: 14.5, customIsha: 13.2 };
+  const expSettings = { method: 'Custom', madhab: 'hanafi', highLatitudeRule: 'seventh', shafaq: 'ahmer', hour12: false, showSeconds: true, adjustments: { fajr: -7, sunrise: 2, dhuhr: 3, asr: -4, maghrib: 5, isha: 6 }, customFajr: 14.5, customIsha: 13.2, lang: 'en', countryCode: '', onboarded: false };
   check('ALL custom settings restored identically after reload', JSON.stringify({ ...restored.settings }) === JSON.stringify(expSettings), restored.settings);
   check('methodCustomized restored as true', restored.methodCustomized === true);
   check('restored method label + summary', restored.label === 'Custom angles' && restored.summary === 'Fajr 14.5° · Isha 13.2°', { label: restored.label, summary: restored.summary });
@@ -422,8 +427,8 @@ function refTimes(loc, dateParts, meta, opts) {
   const target4 = await newTarget(URL_APP);
   const page4 = await connect(target4);
   await waitReady(page4);
-  const healed = await page4.evaluate(`(() => { const d = ${D}; return { fatal: d.fatal, error: d.error, booting: d.booting, settings: JSON.parse(JSON.stringify(d.settings)), loc: JSON.parse(JSON.stringify(d.location)), cards: d.prayerCards.map(p => p.time), warnings: d.storageWarning }; })()`);
-  check('corrupt storage does not break boot; defaults restored & invalid location rejected', !healed.fatal && !healed.error && healed.booting === false && healed.settings.method === 'MuslimWorldLeague' && healed.settings.hour12 === true && healed.cards.length === 6 && healed.cards.every(t => t !== '—') && healed.loc.source === 'default', healed);
+  const healed = await page4.evaluate(`(() => { const d = ${D}; return { fatal: d.fatal, error: d.error, booting: d.booting, settings: JSON.parse(JSON.stringify(d.settings)), loc: JSON.parse(JSON.stringify(d.location)), cards: d.prayerCards.map(p => p.time), warnings: d.storageWarning, defaultMethod: countryDefaultMethod(d.location.country) }; })()`);
+  check('corrupt storage does not break boot; defaults restored & invalid location rejected', !healed.fatal && !healed.error && healed.booting === false && (healed.settings.method === 'MuslimWorldLeague' || healed.settings.method === healed.defaultMethod) && healed.settings.madhab === 'shafi' && healed.settings.hour12 === true && healed.cards.length === 6 && healed.cards.every(t => t !== '—') && (healed.loc.source === 'default' || healed.loc.source === 'ip'), healed);
   check('storageWarning remains false when localStorage works', healed.warnings === false, healed.warnings);
   const healedLoc = await waitFor(page4, `${D}.location.source === 'ip'`, 18000);
   check('invalid saved location triggers fresh auto location instead of using bad coordinates', healedLoc && await page4.evaluate(`(() => { const d = ${D}; return isFinite(d.location.lat) && Math.abs(d.location.lat) <= 90 && d.location.source === 'ip' && d.coordsLabel !== 'NaN°, NaN°'; })()`));

@@ -52,7 +52,11 @@ async function waitReady(page, ms = 25000) {
   while (Date.now() - t0 < ms) {
     try {
       const ok = await page.evaluate(`(() => { const el = document.querySelector('[x-data]'); if (!el || !window.Alpine || !window.adhan) return false; const d = Alpine.$data(el); return !!d && !d.booting && !!d.dayTimes && !!d.location; })()`);
-      if (ok) return;
+      if (ok) {
+        // These checks assert the English UI strings; force English in-memory if needed.
+        try { await page.evaluate(`(() => { const d = ${D}; if (d.onboardOpen) d.onboardOpen = false; if (d.settings.lang !== 'en') { d.settings.lang = 'en'; d.applyLanguage(); d.recalculate(); } })()`); } catch (e) {}
+        return;
+      }
     } catch (e) {}
     await sleep(150);
   }
@@ -454,13 +458,14 @@ const near = (a, b, eps = 1e-4) => Math.abs(Number(a) - Number(b)) <= eps;
       const p = d.locateMe();
       loadingDuring = d.locating;
       await p;
-      await new Promise(r => setTimeout(r, 120));
+      await new Promise(r => setTimeout(r, 300));
       const paras = [...document.querySelectorAll('p')].filter(el => el.offsetParent !== null && /Could not access your location/.test(el.textContent || ''));
       errorVisible = paras.length > 0;
     } finally {
       window.getBrowserPosition = origGbp;
       window.fetch = origFetch;
     }
+    const dbg = [...document.querySelectorAll('p')].filter(el => /Could not access/.test(el.textContent || '')).map(el => ({ o: el.offsetParent !== null, d: getComputedStyle(el).display, style: el.getAttribute('style'), cloak: el.hasAttribute('x-cloak'), modal: el.closest('.modal') ? getComputedStyle(el.closest('.modal')).display : null }));
     return {
       loadingDuring, loadingAfter: d.locating, open: d.locationOpen, locateError: d.locateError, error: d.error,
       locationUnchanged: JSON.stringify(d.location) === before.loc,

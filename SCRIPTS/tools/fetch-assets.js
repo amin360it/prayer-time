@@ -1,18 +1,18 @@
 /*
  * Vendors every external static asset used by prayer-time/index.html into
- * prayer-time/ASSETS/ and writes ASSETS/manifest.json.
+ * prayer-time/assets/ and writes assets/manifest.json.
  *
  * Usage:
  *   node SCRIPTS/tools/fetch-assets.js
  *
  * What it downloads:
- *   ASSETS/js/tailwindcss-3.4.17.js       Tailwind CSS Play CDN (browser JIT)
- *   ASSETS/js/alpinejs-3.14.9.min.js      Alpine.js 3.14.9 CDN build
- *   ASSETS/js/adhan-4.4.3.umd.min.js      Adhan.js 4.4.3 UMD bundle
- *   ASSETS/css/fonts.css                  Google Fonts CSS rewritten to local ../fonts/ URLs
- *   ASSETS/fonts/*.woff2                  Amiri 400/700 + Outfit variable (latin / latin-ext / arabic)
- *   ASSETS/licenses/*                     upstream license texts (best effort)
- *   ASSETS/manifest.json                  path + bytes + sha256 + source for every file in ASSETS
+ *   assets/js/tailwindcss-3.4.17.js       Tailwind CSS Play CDN (browser JIT)
+ *   assets/js/alpinejs-3.14.9.min.js      Alpine.js 3.14.9 CDN build
+ *   assets/js/adhan-4.4.3.umd.min.js      Adhan.js 4.4.3 UMD bundle
+ *   assets/css/fonts.css                  Google Fonts CSS rewritten to local ../fonts/ URLs
+ *   assets/fonts/*.woff2                  Amiri 400/700 + Outfit variable (latin / latin-ext / arabic)
+ *   assets/licenses/*                     upstream license texts (best effort)
+ *   assets/manifest.json                  path + bytes + sha256 + source for every file in assets
  *
  * The image assets (img/favicon.svg, img/pattern.svg, img/select-chevron.svg) were
  * extracted from inline data URIs in index.html and are kept as-is; this script
@@ -31,7 +31,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..');   // prayer-time/
-const ASSETS = path.join(ROOT, 'ASSETS');
+const assets = path.join(ROOT, 'assets');
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const FONTS_CSS_URL = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap';
 
@@ -65,7 +65,7 @@ async function fetchOk(url, headers) {
 }
 
 function writeAsset(rel, buf) {
-  const dest = path.join(ASSETS, rel);
+  const dest = path.join(assets, rel);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, buf);
   return dest;
@@ -120,7 +120,7 @@ async function vendorFonts(sources) {
     '/*',
     ' * fonts.css — self-hosted copy of the Google Fonts stylesheet used by index.html.',
     ' * Original URL: ' + FONTS_CSS_URL,
-    ' * Vendored into ASSETS by SCRIPTS/tools/fetch-assets.js; font files live in ../fonts/.',
+    ' * Vendored into assets by SCRIPTS/tools/fetch-assets.js; font files live in ../fonts/.',
     ' * Families: Amiri (400, 700; arabic + latin + latin-ext) and Outfit (variable 300-700; latin + latin-ext).',
     ' */',
     '',
@@ -161,8 +161,8 @@ function walk(dir, base = '') {
 }
 
 function writeManifest(sources) {
-  const files = walk(ASSETS).map((rel) => {
-    const buf = fs.readFileSync(path.join(ASSETS, rel));
+  const files = walk(assets).map((rel) => {
+    const buf = fs.readFileSync(path.join(assets, rel));
     return {
       path: rel,
       bytes: buf.length,
@@ -177,13 +177,13 @@ function writeManifest(sources) {
     totalBytes: files.reduce((n, f) => n + f.bytes, 0),
     files,
   };
-  fs.writeFileSync(path.join(ASSETS, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  fs.writeFileSync(path.join(assets, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log('\n  manifest.json: ' + files.length + ' files, ' + manifest.totalBytes + ' bytes total');
 }
 
 (async () => {
-  console.log('Vendoring assets into ' + ASSETS);
-  fs.mkdirSync(ASSETS, { recursive: true });
+  console.log('Vendoring assets into ' + assets);
+  fs.mkdirSync(assets, { recursive: true });
   const sources = new Map();
   console.log('\nLibraries:');
   await vendorLibs(sources);
@@ -195,6 +195,6 @@ function writeManifest(sources) {
   writeManifest(sources);
   console.log('Done.');
 })().catch((e) => {
-  console.error('FETCH ASSETS FAILED:', e && e.stack || e);
+  console.error('FETCH assets FAILED:', e && e.stack || e);
   process.exit(1);
 });

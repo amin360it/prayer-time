@@ -334,6 +334,9 @@ const MODAL_AUDIT = `(async () => {
   }
   await page.evaluate(`(async () => {
     const d = ${D};
+    // This audit asserts the English UI strings; force English in-memory if needed.
+    d.onboardOpen = false;
+    if (d.settings.lang !== 'en') { d.settings.lang = 'en'; d.applyLanguage(); }
     d.applyLocation({ name: 'Thiruvananthapuram', region: 'Kerala', country: 'India', lat: 8.5241, lng: 76.9366, timezone: 'Asia/Kolkata', source: 'search' });
     d.notice = ''; d.error = ''; d.storageWarning = false;
     await document.fonts.ready;

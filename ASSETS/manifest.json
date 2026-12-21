@@ -1,13 +1,13 @@
 {
   "project": "prayer-time",
-  "generatedAt": "2026-12-21T04:52:21.367Z",
+  "generatedAt": "2026-12-21T13:58:22.700Z",
   "note": "Static assets vendored locally for index.html. Runtime API endpoints are live services and are not vendored.",
-  "totalBytes": 1334075,
+  "totalBytes": 1333735,
   "files": [
     {
       "path": "css/fonts.css",
       "bytes": 7375,
-      "sha256": "d30380f3e0d1cc5b70a993d4ab966f8d626717e1d79eb63e03422bf8ce168a32",
+      "sha256": "033002829a79a24240b8d3ff4d63d52be16948a5b75fae1ee5b036b7c2c0e4eb",
       "source": "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap (rewritten to local ../fonts/ URLs)"
     },
     {
@@ -90,8 +90,8 @@
     },
     {
       "path": "js/i18n.js",
-      "bytes": 529105,
-      "sha256": "71c7a1666f7bc6d3fd27b0b2cc85559fceac5ffab4e7c7e97cfbf98038909200",
+      "bytes": 528765,
+      "sha256": "779fe88b91814c70af90855bfd3e8342c843cb1eb60b061ffdfb0e7a7e0b1417",
       "source": "generated from SCRIPTS/src/i18n/*.json by SCRIPTS/tools/build-i18n.js"
     },
     {

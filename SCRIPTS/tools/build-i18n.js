@@ -1,6 +1,6 @@
 /*
- * Builds ASSETS/js/i18n.js from SCRIPTS/src/i18n/*.json and updates
- * ASSETS/manifest.json.
+ * Builds assets/js/i18n.js from SCRIPTS/src/i18n/*.json and updates
+ * assets/manifest.json.
  *
  * Usage:
  *   node SCRIPTS/tools/build-i18n.js            # build from existing locale files
@@ -26,9 +26,9 @@ const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'SCRIPTS', 'src', 'i18n');
-const ASSETS = path.join(ROOT, 'ASSETS');
-const OUT = path.join(ASSETS, 'js', 'i18n.js');
-const MANIFEST = path.join(ASSETS, 'manifest.json');
+const assets = path.join(ROOT, 'assets');
+const OUT = path.join(assets, 'js', 'i18n.js');
+const MANIFEST = path.join(assets, 'manifest.json');
 
 const args = new Set(process.argv.slice(2));
 const AUTO = args.has('--auto') || args.has('--refresh');
@@ -191,7 +191,7 @@ function updateManifest() {
     ' * Salah Times UI translations — generated file, do not edit by hand.',
     ' * Source: SCRIPTS/src/i18n/*.json via SCRIPTS/tools/build-i18n.js',
     ' * Languages: ' + meta.length + ' · Keys per language: ' + keys.length,
-    ' * Loaded locally from ASSETS/js/i18n.js; no network access is needed at runtime.',
+    ' * Loaded locally from assets/js/i18n.js; no network access is needed at runtime.',
     ' */',
     'window.SALAH_I18N = {',
     '  languages: ' + JSON.stringify(meta) + ',',

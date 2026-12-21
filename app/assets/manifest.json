@@ -1,0 +1,134 @@
+{
+  "project": "prayer-time",
+  "generatedAt": "2026-12-21T13:58:22.700Z",
+  "note": "Static assets vendored locally for index.html. Runtime API endpoints are live services and are not vendored.",
+  "totalBytes": 1333735,
+  "files": [
+    {
+      "path": "css/fonts.css",
+      "bytes": 7375,
+      "sha256": "033002829a79a24240b8d3ff4d63d52be16948a5b75fae1ee5b036b7c2c0e4eb",
+      "source": "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap (rewritten to local ../fonts/ URLs)"
+    },
+    {
+      "path": "fonts/amiri-arabic-400.woff2",
+      "bytes": 108560,
+      "sha256": "9abf8a10b4a2f27b698740522c9beec9ded7728aeef0738ac0d6e175bf6249d7",
+      "source": "https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHpUrtLMA7w.woff2"
+    },
+    {
+      "path": "fonts/amiri-arabic-700.woff2",
+      "bytes": 99968,
+      "sha256": "c775d9f8c3a7cf0d0c2bb5246dd699e8c09bf6f8758e1be0b98939331b18bcce",
+      "source": "https://fonts.gstatic.com/s/amiri/v30/J7acnpd8CGxBHp2VkaY6zp5yGw.woff2"
+    },
+    {
+      "path": "fonts/amiri-latin-400.woff2",
+      "bytes": 19544,
+      "sha256": "d600850a2b0f3d862559d0bb040bca877e0f75cf9ee71a893bbd5089a224e3cd",
+      "source": "https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHpUutLM.woff2"
+    },
+    {
+      "path": "fonts/amiri-latin-700.woff2",
+      "bytes": 20300,
+      "sha256": "f53eb332acb23ec7e09e2487909c56cf841d649c970084d6a74d82aa9534f737",
+      "source": "https://fonts.gstatic.com/s/amiri/v30/J7acnpd8CGxBHp2VkaY_zp4.woff2"
+    },
+    {
+      "path": "fonts/amiri-latin-ext-400.woff2",
+      "bytes": 10444,
+      "sha256": "199be132b6fbb2fef143b30bae2eb04c63268758d29c03ff057b52cbee91636e",
+      "source": "https://fonts.gstatic.com/s/amiri/v30/J7aRnpd8CGxBHpUgtLMA7w.woff2"
+    },
+    {
+      "path": "fonts/amiri-latin-ext-700.woff2",
+      "bytes": 10860,
+      "sha256": "caca5182eb8536799ec861cbf33c14ed6f5213f3abcd99fffd61adadbc9c66d0",
+      "source": "https://fonts.gstatic.com/s/amiri/v30/J7acnpd8CGxBHp2VkaYxzp5yGw.woff2"
+    },
+    {
+      "path": "fonts/outfit-latin-ext.woff2",
+      "bytes": 14808,
+      "sha256": "0f53d1c03b3918d744a843b5039001ee31695ca1e255e3914188df81beb461e9",
+      "source": "https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJuktqQ4E.woff2"
+    },
+    {
+      "path": "fonts/outfit-latin.woff2",
+      "bytes": 32292,
+      "sha256": "6c18d579fd87c3776be068b762cbc83fde3acb543d49eabd3ade842eb987e887",
+      "source": "https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtq.woff2"
+    },
+    {
+      "path": "img/favicon.svg",
+      "bytes": 200,
+      "sha256": "4e4d07b334bb3a79116bac86a903c87174e0513b0097d994b7526d3e133a90eb",
+      "source": "extracted from index.html <link rel=\"icon\"> data URI"
+    },
+    {
+      "path": "img/pattern.svg",
+      "bytes": 352,
+      "sha256": "4ec865819a557ca0bdeacaa96ae85db9d49c04cc6e28c332d352517d1b32d417",
+      "source": "extracted from index.html body background data URI"
+    },
+    {
+      "path": "img/select-chevron.svg",
+      "bytes": 211,
+      "sha256": "680154fdab2472597548f51d95b55e5bb799ba4a6e3ca5f4ed6c2b26456a96cb",
+      "source": "extracted from index.html select.input background data URI"
+    },
+    {
+      "path": "js/adhan-4.4.3.umd.min.js",
+      "bytes": 16000,
+      "sha256": "6161c09d5eb3e975c04c6bc136bece212973f5eb225cddecc9f74e01bade572c",
+      "source": "https://cdn.jsdelivr.net/npm/adhan@4.4.3/lib/bundles/adhan.umd.min.js"
+    },
+    {
+      "path": "js/alpinejs-3.14.9.min.js",
+      "bytes": 44758,
+      "sha256": "3ed1eed252488921df65e363d6715deb04d7f92aaedb9e52199fdf73cb1e0ad3",
+      "source": "https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"
+    },
+    {
+      "path": "js/i18n.js",
+      "bytes": 528765,
+      "sha256": "779fe88b91814c70af90855bfd3e8342c843cb1eb60b061ffdfb0e7a7e0b1417",
+      "source": "generated from SCRIPTS/src/i18n/*.json by SCRIPTS/tools/build-i18n.js"
+    },
+    {
+      "path": "js/tailwindcss-3.4.17.js",
+      "bytes": 407279,
+      "sha256": "176e894661aa9cdc9a5cba6c720044cbbf7b8bd80d1c9a142a7c24b1b6c50d15",
+      "source": "https://cdn.tailwindcss.com/3.4.17"
+    },
+    {
+      "path": "licenses/adhanjs-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "60ff1bbadcc093e0d224364b6ed1a439e9b8f8f05a4dd59c45c91d340b728136",
+      "source": "https://raw.githubusercontent.com/batoulapps/adhan-js/v4.4.3/LICENSE"
+    },
+    {
+      "path": "licenses/alpinejs-LICENSE.md",
+      "bytes": 1092,
+      "sha256": "5f05c4925dd3edf049a70b4b403ac0dd43b20f72501d9359911ddd25d5ac657d",
+      "source": "https://raw.githubusercontent.com/alpinejs/alpine/v3.14.9/LICENSE.md"
+    },
+    {
+      "path": "licenses/amiri-OFL.txt",
+      "bytes": 4389,
+      "sha256": "72de68e5954f4fdd24702292ef5a32f003ca960ec9330dc86e5eefb5dffb9b22",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt"
+    },
+    {
+      "path": "licenses/outfit-OFL.txt",
+      "bytes": 4389,
+      "sha256": "c676351bf8576b9aba743cd5eaa8c0e7ee0d51f805d720447b4df4ddb6a2e416",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/OFL.txt"
+    },
+    {
+      "path": "licenses/tailwindcss-LICENSE.txt",
+      "bytes": 1071,
+      "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985",
+      "source": "https://cdn.jsdelivr.net/npm/tailwindcss@3.4.17/LICENSE"
+    }
+  ]
+}
