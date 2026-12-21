@@ -1,0 +1,8 @@
+{
+  "hi": {
+    "countrySet": "देश {country} पर सेट किया गया · {capital}"
+  },
+  "nl": {
+    "heroNext": "Volgende: {name} · {day} {time}"
+  }
+}

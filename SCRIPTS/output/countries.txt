@@ -1,0 +1,197 @@
+AF|Afghanistan|Kabul|34.52|69.18|Asia/Kabul|Karachi|ps
+AL|Albania|Tirana|41.32|19.82|Europe/Tirane|MuslimWorldLeague|sq
+DZ|Algeria|Algiers|36.75|3.05|Africa/Algiers|Algeria|ar
+AD|Andorra|Andorra la Vella|42.5|1.52|Europe/Andorra|MuslimWorldLeague|en
+AO|Angola|Luanda|-8.83|13.22|Africa/Luanda|MuslimWorldLeague|pt
+AG|Antigua and Barbuda|Saint John's|17.12|-61.85|America/Antigua|MuslimWorldLeague|en
+AR|Argentina|Buenos Aires|-34.58|-58.67|America/Argentina/Buenos_Aires|MuslimWorldLeague|es
+AM|Armenia|Yerevan|40.17|44.5|Asia/Yerevan|MuslimWorldLeague|en
+AU|Australia|Canberra|-35.27|149.13|Australia/Sydney|MuslimWorldLeague|en
+AT|Austria|Vienna|48.2|16.37|Europe/Vienna|MuslimWorldLeague|de
+AZ|Azerbaijan|Baku|40.38|49.87|Asia/Baku|MuslimWorldLeague|az
+BS|Bahamas|Nassau|25.08|-77.35|America/Nassau|MuslimWorldLeague|en
+BH|Bahrain|Manama|26.23|50.57|Asia/Bahrain|UmmAlQura|ar
+BD|Bangladesh|Dhaka|23.72|90.4|Asia/Dhaka|Karachi|bn
+BB|Barbados|Bridgetown|13.1|-59.62|America/Barbados|MuslimWorldLeague|en
+BY|Belarus|Minsk|53.9|27.57|Europe/Minsk|Russia|ru
+BE|Belgium|Brussels|50.83|4.33|Europe/Brussels|MuslimWorldLeague|nl
+BZ|Belize|Belmopan|17.25|-88.77|America/Belize|MuslimWorldLeague|en
+BJ|Benin|Porto-Novo|6.48|2.62|Africa/Porto-Novo|MuslimWorldLeague|fr
+BT|Bhutan|Thimphu|27.47|89.63|Asia/Thimphu|Karachi|en
+BO|Bolivia|Sucre|-19.02|-65.26|America/La_Paz|MuslimWorldLeague|es
+BA|Bosnia and Herzegovina|Sarajevo|43.87|18.42|Europe/Sarajevo|MuslimWorldLeague|bs
+BW|Botswana|Gaborone|-24.63|25.9|Africa/Gaborone|MuslimWorldLeague|en
+BR|Brazil|Brasília|-15.79|-47.88|America/Sao_Paulo|MuslimWorldLeague|pt
+BN|Brunei|Bandar Seri Begawan|4.88|114.93|Asia/Brunei|JAKIM|ms
+BG|Bulgaria|Sofia|42.68|23.32|Europe/Sofia|MuslimWorldLeague|en
+BF|Burkina Faso|Ouagadougou|12.37|-1.52|Africa/Ouagadougou|MuslimWorldLeague|fr
+BI|Burundi|Gitega|-3.43|29.93|Africa/Bujumbura|MuslimWorldLeague|fr
+KH|Cambodia|Phnom Penh|11.55|104.92|Asia/Phnom_Penh|MuslimWorldLeague|en
+CM|Cameroon|Yaoundé|3.85|11.5|Africa/Douala|MuslimWorldLeague|fr
+CA|Canada|Ottawa|45.42|-75.7|America/Toronto|NorthAmerica|en
+CV|Cape Verde|Praia|14.92|-23.52|Atlantic/Cape_Verde|MuslimWorldLeague|pt
+CF|Central African Republic|Bangui|4.37|18.58|Africa/Bangui|MuslimWorldLeague|fr
+TD|Chad|N'Djamena|12.1|15.03|Africa/Ndjamena|MuslimWorldLeague|ar
+CL|Chile|Santiago|-33.45|-70.67|America/Santiago|MuslimWorldLeague|es
+CN|China|Beijing|39.92|116.38|Asia/Shanghai|MuslimWorldLeague|zh
+CO|Colombia|Bogotá|4.71|-74.07|America/Bogota|MuslimWorldLeague|es
+KM|Comoros|Moroni|-11.7|43.23|Indian/Comoro|MuslimWorldLeague|ar
+CR|Costa Rica|San José|9.93|-84.09|America/Costa_Rica|MuslimWorldLeague|es
+HR|Croatia|Zagreb|45.8|16|Europe/Zagreb|MuslimWorldLeague|bs
+CU|Cuba|Havana|23.12|-82.35|America/Havana|MuslimWorldLeague|es
+CY|Cyprus|Nicosia|35.17|33.37|Asia/Nicosia|MuslimWorldLeague|tr
+CZ|Czechia|Prague|50.08|14.47|Europe/Prague|MuslimWorldLeague|en
+DK|Denmark|Copenhagen|55.67|12.58|Europe/Copenhagen|MuslimWorldLeague|en
+DJ|Djibouti|Djibouti|11.58|43.15|Africa/Djibouti|MuslimWorldLeague|ar
+DM|Dominica|Roseau|15.3|-61.4|America/Dominica|MuslimWorldLeague|en
+DO|Dominican Republic|Santo Domingo|18.47|-69.9|America/Santo_Domingo|MuslimWorldLeague|es
+CD|DR Congo|Kinshasa|-4.32|15.3|Africa/Kinshasa|MuslimWorldLeague|fr
+EC|Ecuador|Quito|-0.22|-78.5|America/Guayaquil|MuslimWorldLeague|es
+EG|Egypt|Cairo|30.05|31.25|Africa/Cairo|Egyptian|ar
+SV|El Salvador|San Salvador|13.7|-89.2|America/El_Salvador|MuslimWorldLeague|es
+GQ|Equatorial Guinea|Ciudad de la Paz|1.35|10.49|Africa/Malabo|MuslimWorldLeague|es
+ER|Eritrea|Asmara|15.33|38.93|Africa/Asmara|MuslimWorldLeague|ar
+EE|Estonia|Tallinn|59.43|24.72|Europe/Tallinn|MuslimWorldLeague|en
+SZ|Eswatini|Mbabane|-26.32|31.13|Africa/Mbabane|MuslimWorldLeague|en
+ET|Ethiopia|Addis Ababa|9.03|38.7|Africa/Addis_Ababa|MuslimWorldLeague|en
+FJ|Fiji|Suva|-18.13|178.42|Pacific/Fiji|MuslimWorldLeague|en
+FI|Finland|Helsinki|60.17|24.93|Europe/Helsinki|MuslimWorldLeague|en
+FR|France|Paris|48.87|2.33|Europe/Paris|France|fr
+GA|Gabon|Libreville|0.38|9.45|Africa/Libreville|MuslimWorldLeague|fr
+GM|Gambia|Banjul|13.45|-16.57|Africa/Banjul|MuslimWorldLeague|en
+GE|Georgia|Tbilisi|41.68|44.83|Asia/Tbilisi|MuslimWorldLeague|en
+DE|Germany|Berlin|52.52|13.4|Europe/Berlin|MuslimWorldLeague|de
+GH|Ghana|Accra|5.55|-0.22|Africa/Accra|MuslimWorldLeague|en
+GR|Greece|Athens|37.98|23.73|Europe/Athens|MuslimWorldLeague|en
+GD|Grenada|St. George's|32.38|-64.68|America/Grenada|MuslimWorldLeague|en
+GT|Guatemala|Guatemala City|14.62|-90.52|America/Guatemala|MuslimWorldLeague|es
+GN|Guinea|Conakry|9.5|-13.7|Africa/Conakry|MuslimWorldLeague|fr
+GY|Guyana|Georgetown|6.8|-58.15|America/Guyana|MuslimWorldLeague|en
+HT|Haiti|Port-au-Prince|18.53|-72.33|America/Port-au-Prince|MuslimWorldLeague|fr
+HN|Honduras|Tegucigalpa|14.1|-87.22|America/Tegucigalpa|MuslimWorldLeague|es
+HU|Hungary|Budapest|47.5|19.08|Europe/Budapest|MuslimWorldLeague|en
+IS|Iceland|Reykjavik|64.15|-21.95|Atlantic/Reykjavik|MuslimWorldLeague|en
+IN|India|New Delhi|28.6|77.2|Asia/Kolkata|Karachi|hi
+ID|Indonesia|Jakarta|-6.17|106.82|Asia/Jakarta|Kemenag|id
+IR|Iran|Tehran|35.7|51.42|Asia/Tehran|Tehran|fa
+IQ|Iraq|Baghdad|33.33|44.4|Asia/Baghdad|ShiaIthnaAshari|ar
+IE|Ireland|Dublin|53.32|-6.23|Europe/Dublin|MoonsightingCommittee|en
+IL|Israel|Jerusalem|31.77|35.23|Asia/Jerusalem|MuslimWorldLeague|en
+IT|Italy|Rome|41.9|12.48|Europe/Rome|MuslimWorldLeague|it
+CI|Ivory Coast|Yamoussoukro|6.82|-5.27|Africa/Abidjan|MuslimWorldLeague|fr
+JM|Jamaica|Kingston|17.997|-76.7936|America/Jamaica|MuslimWorldLeague|en
+JP|Japan|Tokyo|35.68|139.75|Asia/Tokyo|MuslimWorldLeague|ja
+JO|Jordan|Amman|31.95|35.93|Asia/Amman|Jordan|ar
+KZ|Kazakhstan|Astana|51.16|71.45|Asia/Almaty|MuslimWorldLeague|ru
+KE|Kenya|Nairobi|-1.28|36.82|Africa/Nairobi|MuslimWorldLeague|sw
+KI|Kiribati|South Tarawa|1.33|172.98|Pacific/Tarawa|MuslimWorldLeague|en
+XK|Kosovo|Pristina|42.67|21.17|Europe/Belgrade|MuslimWorldLeague|sq
+KW|Kuwait|Kuwait City|29.37|47.97|Asia/Kuwait|Kuwait|ar
+KG|Kyrgyzstan|Bishkek|42.87|74.6|Asia/Bishkek|MuslimWorldLeague|ru
+LA|Laos|Vientiane|17.97|102.6|Asia/Vientiane|MuslimWorldLeague|en
+LV|Latvia|Riga|56.95|24.1|Europe/Riga|MuslimWorldLeague|en
+LB|Lebanon|Beirut|33.87|35.5|Asia/Beirut|ShiaIthnaAshari|ar
+LS|Lesotho|Maseru|-29.32|27.48|Africa/Maseru|MuslimWorldLeague|en
+LR|Liberia|Monrovia|6.3|-10.8|Africa/Monrovia|MuslimWorldLeague|en
+LY|Libya|Tripoli|32.88|13.17|Africa/Tripoli|Egyptian|ar
+LI|Liechtenstein|Vaduz|47.13|9.52|Europe/Vaduz|MuslimWorldLeague|de
+LT|Lithuania|Vilnius|54.68|25.32|Europe/Vilnius|MuslimWorldLeague|en
+LU|Luxembourg|Luxembourg|49.6|6.12|Europe/Luxembourg|MuslimWorldLeague|fr
+MG|Madagascar|Antananarivo|-18.92|47.52|Indian/Antananarivo|MuslimWorldLeague|fr
+MW|Malawi|Lilongwe|-13.97|33.78|Africa/Blantyre|MuslimWorldLeague|en
+MY|Malaysia|Kuala Lumpur|3.17|101.7|Asia/Kuala_Lumpur|JAKIM|ms
+MV|Maldives|Malé|4.17|73.51|Indian/Maldives|Karachi|en
+ML|Mali|Bamako|12.65|-8|Africa/Bamako|MuslimWorldLeague|fr
+MT|Malta|Valletta|35.88|14.5|Europe/Malta|MuslimWorldLeague|en
+MH|Marshall Islands|Majuro|7.1|171.38|Pacific/Majuro|MuslimWorldLeague|en
+MR|Mauritania|Nouakchott|18.07|-15.97|Africa/Nouakchott|MuslimWorldLeague|ar
+MU|Mauritius|Port Louis|-20.15|57.48|Indian/Mauritius|MuslimWorldLeague|fr
+MX|Mexico|Mexico City|19.43|-99.13|America/Mexico_City|MuslimWorldLeague|es
+FM|Micronesia|Palikir|6.92|158.15|Pacific/Pohnpei|MuslimWorldLeague|en
+MD|Moldova|Chișinău|47.01|28.9|Europe/Chisinau|MuslimWorldLeague|en
+MC|Monaco|Monaco|43.73|7.42|Europe/Monaco|France|fr
+MN|Mongolia|Ulan Bator|47.92|106.91|Asia/Ulaanbaatar|MuslimWorldLeague|en
+ME|Montenegro|Podgorica|42.43|19.27|Europe/Podgorica|MuslimWorldLeague|bs
+MA|Morocco|Rabat|34.02|-6.82|Africa/Casablanca|Morocco|ar
+MZ|Mozambique|Maputo|-25.95|32.58|Africa/Maputo|MuslimWorldLeague|pt
+MM|Myanmar|Naypyidaw|19.76|96.07|Asia/Yangon|MuslimWorldLeague|en
+NA|Namibia|Windhoek|-22.57|17.08|Africa/Windhoek|MuslimWorldLeague|en
+NR|Nauru|Yaren|-0.55|166.92|Pacific/Nauru|MuslimWorldLeague|en
+NP|Nepal|Kathmandu|27.72|85.32|Asia/Kathmandu|Karachi|hi
+NL|Netherlands|Amsterdam|52.35|4.92|Europe/Amsterdam|MuslimWorldLeague|nl
+NZ|New Zealand|Wellington|-41.3|174.78|Pacific/Auckland|MuslimWorldLeague|en
+NI|Nicaragua|Managua|12.13|-86.25|America/Managua|MuslimWorldLeague|es
+NE|Niger|Niamey|13.52|2.12|Africa/Niamey|MuslimWorldLeague|ha
+NG|Nigeria|Abuja|9.08|7.53|Africa/Lagos|MuslimWorldLeague|ha
+KP|North Korea|Pyongyang|39.02|125.75|Asia/Pyongyang|MuslimWorldLeague|ko
+MK|North Macedonia|Skopje|42|21.43|Europe/Skopje|MuslimWorldLeague|sq
+NO|Norway|Oslo|59.92|10.75|Europe/Oslo|MuslimWorldLeague|en
+OM|Oman|Muscat|23.62|58.58|Asia/Muscat|UmmAlQura|ar
+PK|Pakistan|Islamabad|33.68|73.05|Asia/Karachi|Karachi|ur
+PW|Palau|Ngerulmud|7.5|134.62|Pacific/Palau|MuslimWorldLeague|en
+PS|Palestine|Ramallah|31.9|35.2|Asia/Hebron|UmmAlQura|ar
+PA|Panama|Panama City|8.97|-79.53|America/Panama|MuslimWorldLeague|es
+PG|Papua New Guinea|Port Moresby|-9.45|147.18|Pacific/Port_Moresby|MuslimWorldLeague|en
+PY|Paraguay|Asunción|-25.28|-57.57|America/Asuncion|MuslimWorldLeague|es
+PE|Peru|Lima|-12.05|-77.05|America/Lima|MuslimWorldLeague|es
+PH|Philippines|Manila|14.6|120.97|Asia/Manila|MuslimWorldLeague|tl
+PL|Poland|Warsaw|52.25|21|Europe/Warsaw|MuslimWorldLeague|en
+PT|Portugal|Lisbon|38.72|-9.13|Europe/Lisbon|Portugal|pt
+QA|Qatar|Doha|25.28|51.53|Asia/Qatar|Qatar|ar
+CG|Republic of the Congo|Brazzaville|-4.25|15.28|Africa/Brazzaville|MuslimWorldLeague|fr
+RO|Romania|Bucharest|44.43|26.1|Europe/Bucharest|MuslimWorldLeague|en
+RU|Russia|Moscow|55.75|37.6|Europe/Moscow|Russia|ru
+RW|Rwanda|Kigali|-1.95|30.05|Africa/Kigali|MuslimWorldLeague|sw
+KN|Saint Kitts and Nevis|Basseterre|17.3|-62.72|America/St_Kitts|MuslimWorldLeague|en
+LC|Saint Lucia|Castries|14|-61|America/St_Lucia|MuslimWorldLeague|en
+VC|Saint Vincent and the Grenadines|Kingstown|13.13|-61.22|America/St_Vincent|MuslimWorldLeague|en
+WS|Samoa|Apia|-13.82|-171.77|Pacific/Apia|MuslimWorldLeague|en
+SM|San Marino|City of San Marino|43.94|12.45|Europe/San_Marino|MuslimWorldLeague|it
+ST|São Tomé and Príncipe|São Tomé|0.34|6.73|Africa/Sao_Tome|MuslimWorldLeague|pt
+SA|Saudi Arabia|Riyadh|24.65|46.7|Asia/Riyadh|UmmAlQura|ar
+SN|Senegal|Dakar|14.73|-17.63|Africa/Dakar|MuslimWorldLeague|fr
+RS|Serbia|Belgrade|44.83|20.5|Europe/Belgrade|MuslimWorldLeague|bs
+SC|Seychelles|Victoria|-4.62|55.45|Indian/Mahe|MuslimWorldLeague|fr
+SL|Sierra Leone|Freetown|8.48|-13.23|Africa/Freetown|MuslimWorldLeague|en
+SG|Singapore|Singapore|1.28|103.85|Asia/Singapore|Singapore|ms
+SK|Slovakia|Bratislava|48.15|17.12|Europe/Bratislava|MuslimWorldLeague|en
+SI|Slovenia|Ljubljana|46.05|14.52|Europe/Ljubljana|MuslimWorldLeague|en
+SB|Solomon Islands|Honiara|-9.43|159.95|Pacific/Guadalcanal|MuslimWorldLeague|en
+SO|Somalia|Mogadishu|2.07|45.33|Africa/Mogadishu|MuslimWorldLeague|so
+ZA|South Africa|Pretoria|-25.7|28.22|Africa/Johannesburg|MuslimWorldLeague|en
+KR|South Korea|Seoul|37.55|126.98|Asia/Seoul|MuslimWorldLeague|ko
+SS|South Sudan|Juba|4.85|31.62|Africa/Juba|MuslimWorldLeague|en
+ES|Spain|Madrid|40.4|-3.68|Europe/Madrid|MuslimWorldLeague|es
+LK|Sri Lanka|Sri Jayawardenepura Kotte|6.89|79.9|Asia/Colombo|Karachi|en
+SD|Sudan|Khartoum|15.6|32.53|Africa/Khartoum|Egyptian|ar
+SR|Suriname|Paramaribo|5.83|-55.17|America/Paramaribo|MuslimWorldLeague|nl
+SE|Sweden|Stockholm|59.33|18.05|Europe/Stockholm|MuslimWorldLeague|en
+CH|Switzerland|Bern|46.92|7.47|Europe/Zurich|MuslimWorldLeague|de
+SY|Syria|Damascus|33.5|36.3|Asia/Damascus|Egyptian|ar
+TW|Taiwan|Taipei|25.03|121.52|Asia/Taipei|MuslimWorldLeague|zh
+TJ|Tajikistan|Dushanbe|38.55|68.77|Asia/Dushanbe|MuslimWorldLeague|fa
+TZ|Tanzania|Dodoma|-6.16|35.75|Africa/Dar_es_Salaam|MuslimWorldLeague|sw
+TH|Thailand|Bangkok|13.75|100.52|Asia/Bangkok|MuslimWorldLeague|th
+TL|Timor-Leste|Dili|-8.58|125.6|Asia/Dili|MuslimWorldLeague|pt
+TG|Togo|Lomé|6.14|1.21|Africa/Lome|MuslimWorldLeague|fr
+TO|Tonga|Nuku'alofa|-21.13|-175.2|Pacific/Tongatapu|MuslimWorldLeague|en
+TT|Trinidad and Tobago|Port of Spain|10.65|-61.52|America/Port_of_Spain|MuslimWorldLeague|en
+TN|Tunisia|Tunis|36.8|10.18|Africa/Tunis|Tunisia|ar
+TR|Turkey|Ankara|39.93|32.87|Europe/Istanbul|Turkey|tr
+TM|Turkmenistan|Ashgabat|37.95|58.38|Asia/Ashgabat|MuslimWorldLeague|uz
+TV|Tuvalu|Funafuti|-8.52|179.22|Pacific/Funafuti|MuslimWorldLeague|en
+UG|Uganda|Kampala|0.32|32.55|Africa/Kampala|MuslimWorldLeague|sw
+UA|Ukraine|Kyiv|50.43|30.52|Europe/Kiev|MuslimWorldLeague|en
+AE|United Arab Emirates|Abu Dhabi|24.47|54.37|Asia/Dubai|Dubai|ar
+GB|United Kingdom|London|51.5|-0.08|Europe/London|MoonsightingCommittee|en
+US|United States|Washington, D.C.|38.89|-77.05|America/New_York|NorthAmerica|en
+UY|Uruguay|Montevideo|-34.85|-56.17|America/Montevideo|MuslimWorldLeague|es
+UZ|Uzbekistan|Tashkent|41.32|69.25|Asia/Tashkent|MuslimWorldLeague|uz
+VU|Vanuatu|Port Vila|-17.73|168.32|Pacific/Efate|MuslimWorldLeague|fr
+VA|Vatican City|Vatican City|41.9|12.45|Europe/Rome|MuslimWorldLeague|it
+VE|Venezuela|Caracas|10.48|-66.87|America/Caracas|MuslimWorldLeague|es
+VN|Vietnam|Hanoi|21.03|105.85|Asia/Ho_Chi_Minh|MuslimWorldLeague|vi
+EH|Western Sahara|El Aaiún|-13.28|27.14|Africa/El_Aaiun|Morocco|ar
+YE|Yemen|Sana'a|15.37|44.19|Asia/Aden|UmmAlQura|ar
+ZM|Zambia|Lusaka|-15.42|28.28|Africa/Lusaka|MuslimWorldLeague|en
+ZW|Zimbabwe|Harare|-17.82|31.03|Africa/Harare|MuslimWorldLeague|en
