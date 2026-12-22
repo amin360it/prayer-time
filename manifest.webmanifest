@@ -1,0 +1,23 @@
+{
+  "name": "Salah Times — Prayer Times, Qibla & Every Calculation Method",
+  "short_name": "Salah Times",
+  "description": "Accurate daily Islamic prayer times with all 24 calculation methods, current salah countdown, Qibla compass and a 30-day timetable. Fully offline after first load.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04100d",
+  "theme_color": "#04100d",
+  "categories": ["lifestyle", "utilities"],
+  "lang": "en",
+  "dir": "auto",
+  "icons": [
+    {
+      "src": "assets/img/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

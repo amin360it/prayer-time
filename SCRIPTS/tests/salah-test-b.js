@@ -63,6 +63,19 @@ async function waitReady(page, ms = 25000) {
   throw new Error('waitReady timeout');
 }
 
+async function waitBootFresh(page, ms = 25000) {
+  // Like waitReady, but never forces English or closes the onboarding modal (first-run tests).
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    try {
+      const ok = await page.evaluate(`(() => { const el = document.querySelector('[x-data]'); if (!el || !window.Alpine || !window.adhan) return false; const d = Alpine.$data(el); return !!d && !d.booting && !!d.dayTimes && !!d.location; })()`);
+      if (ok) return;
+    } catch (e) {}
+    await sleep(150);
+  }
+  throw new Error('waitBootFresh timeout');
+}
+
 async function waitFor(page, expr, ms = 15000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
@@ -698,6 +711,263 @@ const near = (a, b, eps = 1e-4) => Math.abs(Number(a) - Number(b)) <= eps;
   check('final location persists across reload (Fallback City, device tz)', s.location.name === 'Fallback City' && s.location.country === 'India' && s.location.timezone === cityTzFail.device && s.location.source === 'search' && s.locationOpen === false && s.notice === '', s.location);
   check('final settings persist across reload (method Karachi) and no IP override', s.method === 'Karachi' && s.storedSettings && s.storedSettings.method === 'Karachi' && s.storedLocation && s.storedLocation.name === 'Fallback City' && s.approximate === false, { method: s.method, storedLoc: s.storedLocation });
   check('final reload timetable valid for all 6 prayers + 30 days', s.cards.length === 6 && s.cards.every(c => c.time && c.time !== '\u2014') && s.thirtyOk === true, s.cards);
+
+  /* ===================== 14. FIRST-RUN ONBOARDING, PREVIEWS, SKIP / LOCATION, COUNTRY RESET & RELOAD ===================== */
+  console.log('\n== 14. First-run onboarding, language/country previews, Skip/Use location, country reset, reload ==');
+  // Mock IP geolocation (ipwho.is -> Karachi, Pakistan) on every navigation for deterministic first-visit autoLocate.
+  const injectedIp = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+    const orig = window.fetch.bind(window);
+    const jsonRes = (obj) => new Response(JSON.stringify(obj), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    window.fetch = function (url, opts) {
+      const u = String(url);
+      if (u.indexOf('ipwho.is') >= 0) return Promise.resolve(jsonRes({ success: true, city: 'Karachi', region: 'Sindh', country: 'Pakistan', latitude: 24.8607, longitude: 67.0011, timezone: { id: 'Asia/Karachi' } }));
+      return orig(url, opts);
+    };
+  })();` });
+  // Fresh visit: clear persisted keys on the next document before the app boots (pagehide resets storage during unload).
+  async function freshVisit() {
+    const injectedClear = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.removeItem('salah.settings.v1'); localStorage.removeItem('salah.location.v1'); } catch (e) {}` });
+    try {
+      await page.send('Page.reload', { ignoreCache: true });
+      await waitBootFresh(page);
+      await waitFor(page, `${D}.location.source === 'ip' && ${D}.location.name === 'Karachi' && document.querySelectorAll('#onb-lang option').length === 30 && document.querySelectorAll('#onb-country option').length === 198`, 10000);
+      await sleep(350);
+    } finally {
+      await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: injectedClear.identifier });
+    }
+  }
+  async function reloadFresh() {
+    await page.send('Page.reload', { ignoreCache: true });
+    await waitBootFresh(page);
+    await sleep(500);
+  }
+
+  await freshVisit();
+  const firstRun = await page.evaluate(`(async () => {
+    const d = ${D};
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const langSel = document.querySelector('#onb-lang');
+    const cSel = document.querySelector('#onb-country');
+    const before = {
+      open: d.onboardOpen, onboarded: d.settings.onboarded, modalOpen: document.documentElement.classList.contains('modal-open'),
+      lang: d.settings.lang, onbLang: d.onbLang, onbCountry: d.onbCountry, countryCode: d.settings.countryCode, method: d.settings.method,
+      langOptions: langSel ? langSel.options.length : 0, countryOptions: cSel ? cSel.options.length : 0,
+      loc: { name: d.location.name, region: d.location.region, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      approximate: d.approximate, notice: d.notice, htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir,
+      title: document.title,
+      skipVisible: [...document.querySelectorAll('.modal button')].some(b => b.offsetParent !== null && b.textContent.trim() === d.t('onbSkip')),
+      useLocVisible: [...document.querySelectorAll('.modal button')].some(b => b.offsetParent !== null && b.textContent.trim() === d.t('onbUseLocation')),
+      startVisible: [...document.querySelectorAll('.modal button')].some(b => b.offsetParent !== null && b.textContent.trim() === d.t('onbStart'))
+    };
+    // Escape must not close onboarding
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await wait(150);
+    return { before, openAfterEscape: d.onboardOpen, modalAfterEscape: document.documentElement.classList.contains('modal-open') };
+  })()`);
+  console.log('   firstRun visit:', JSON.stringify(firstRun.before));
+  check('firstRun visit opens onboarding over the auto-located IP fallback (Karachi, Pakistan, en, 30 languages, 198 country options)',
+    firstRun.before.open === true && firstRun.before.onboarded === false && firstRun.before.modalOpen === true && firstRun.before.lang === 'en' && firstRun.before.onbLang === 'en' && firstRun.before.onbCountry === '' && firstRun.before.countryCode === '' && firstRun.before.method === 'Karachi' && firstRun.before.langOptions === 30 && firstRun.before.countryOptions === 198 && firstRun.before.loc.name === 'Karachi' && firstRun.before.loc.country === 'Pakistan' && firstRun.before.loc.timezone === 'Asia/Karachi' && firstRun.before.loc.source === 'ip' && firstRun.before.approximate === true && firstRun.before.notice !== '' && firstRun.before.htmlLang === 'en' && firstRun.before.htmlDir === 'ltr',
+    firstRun.before);
+  check('firstRun visit onboarding shows Get started, Use my current location and Skip for now', firstRun.before.startVisible && firstRun.before.useLocVisible && firstRun.before.skipVisible, firstRun.before);
+  check('Escape leaves onboarding open and page locked (modal-open)', firstRun.openAfterEscape === true && firstRun.modalAfterEscape === true, { open: firstRun.openAfterEscape, modalOpen: firstRun.modalAfterEscape });
+
+  const preview = await page.evaluate(`(async () => {
+    const d = ${D};
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const out = {};
+    const langSel = document.querySelector('#onb-lang');
+    langSel.value = 'ur'; langSel.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(280);
+    out.ur = {
+      lang: d.settings.lang, onbLang: d.onbLang, touched: d.onbLangTouched, open: d.onboardOpen,
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      modalOpen: document.documentElement.classList.contains('modal-open'),
+      startText: (() => { const b = [...document.querySelectorAll('.modal button')].find(x => x.offsetParent !== null && x.textContent.trim() === d.t('onbStart')); return b ? b.textContent.trim() : ''; })()
+    };
+    const cSel = document.querySelector('#onb-country');
+    cSel.value = 'SA'; cSel.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(280);
+    out.sa = {
+      onbCountry: d.onbCountry, onbLang: d.onbLang, touched: d.onbLangTouched, lang: d.settings.lang, method: d.settings.method,
+      open: d.onboardOpen, onboarded: d.settings.onboarded, countryCode: d.settings.countryCode,
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      info: d.onbCountryInfo(), methodShown: d.onbCountryMethod(),
+      selectDir: getComputedStyle(document.querySelector('#onb-country')).direction
+    };
+    // Manual language override after a country pick must win at finish
+    const langSel2 = document.querySelector('#onb-lang');
+    langSel2.value = 'bn'; langSel2.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(280);
+    out.bnPick = {
+      lang: d.settings.lang, onbLang: d.onbLang, touched: d.onbLangTouched, open: d.onboardOpen,
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      startText: (() => { const b = [...document.querySelectorAll('.modal button')].find(x => x.offsetParent !== null && x.textContent.trim() === d.t('onbStart')); return b ? b.textContent.trim() : ''; })()
+    };
+    const startBtn = [...document.querySelectorAll('.modal button')].find(b => b.offsetParent !== null && b.textContent.trim() === d.t('onbStart'));
+    if (startBtn) startBtn.click();
+    await wait(550);
+    out.finished = {
+      open: d.onboardOpen, modalOpen: document.documentElement.classList.contains('modal-open'),
+      lang: d.settings.lang, countryCode: d.settings.countryCode, onboarded: d.settings.onboarded,
+      method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, region: d.location.region, country: d.location.country, timezone: d.location.timezone, source: d.location.source, lat: d.location.lat, lng: d.location.lng },
+      approximate: d.approximate, htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      heading: document.querySelector('#next-prayer-heading').textContent.trim(), heroName: d.hero.name,
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null'),
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+    return out;
+  })()`);
+  console.log('   preview:', JSON.stringify({ ur: preview.ur, sa: preview.sa, bnPick: preview.bnPick }));
+  check('language pick Urdu previews RTL immediately while onboarding stays open', preview.ur.lang === 'ur' && preview.ur.onbLang === 'ur' && preview.ur.touched === true && preview.ur.open === true && preview.ur.htmlLang === 'ur' && preview.ur.htmlDir === 'rtl' && /[\u0600-\u06FF]/.test(preview.ur.title) && preview.ur.modalOpen === true && /[\u0600-\u06FF]/.test(preview.ur.startText), preview.ur);
+  check('country pick Saudi Arabia previews Arabic/RTL, Riyadh · Asia/Riyadh info, Umm al-Qura method, without finishing', preview.sa.onbCountry === 'SA' && preview.sa.onbLang === 'ar' && preview.sa.touched === false && preview.sa.lang === 'ar' && preview.sa.method === 'UmmAlQura' && preview.sa.open === true && preview.sa.onboarded === false && preview.sa.countryCode === '' && preview.sa.htmlLang === 'ar' && preview.sa.htmlDir === 'rtl' && /[\u0600-\u06FF]/.test(preview.sa.title) && preview.sa.info === 'Riyadh · Asia/Riyadh' && /Qura/.test(preview.sa.methodShown) && preview.sa.selectDir === 'rtl', preview.sa);
+  check('manual language pick Bengali after country pick sets touched and switches back to LTR', preview.bnPick.lang === 'bn' && preview.bnPick.onbLang === 'bn' && preview.bnPick.touched === true && preview.bnPick.open === true && preview.bnPick.htmlLang === 'bn' && preview.bnPick.htmlDir === 'ltr' && /[\u0980-\u09FF]/.test(preview.bnPick.title) && preview.bnPick.startText === 'শুরু করুন', preview.bnPick);
+  const fin = preview.finished;
+  check('Get started closes onboarding with manually chosen Bengali while applying Saudi country/location/method', fin.open === false && fin.modalOpen === false && fin.lang === 'bn' && fin.countryCode === 'SA' && fin.onboarded === true && fin.method === 'UmmAlQura' && fin.methodCustomized === false && fin.loc.name === 'Riyadh' && fin.loc.country === 'Saudi Arabia' && fin.loc.timezone === 'Asia/Riyadh' && fin.loc.source === 'country' && fin.htmlLang === 'bn' && fin.htmlDir === 'ltr' && /[\u0980-\u09FF]/.test(fin.title) && fin.heading === fin.heroName, fin);
+  check('Get started persists language/country/methodCustomized/onboarded and country-source location', fin.stored && fin.stored.lang === 'bn' && fin.stored.countryCode === 'SA' && fin.stored.method === 'UmmAlQura' && fin.stored.onboarded === true && fin.stored.methodCustomized === false && fin.storedLoc && fin.storedLoc.name === 'Riyadh' && fin.storedLoc.source === 'country' && fin.storedLoc.timezone === 'Asia/Riyadh', { stored: fin.stored, storedLoc: fin.storedLoc });
+
+  await reloadFresh();
+  const afterReload1 = await page.evaluate(`(() => {
+    const d = ${D};
+    return {
+      open: d.onboardOpen, onboarded: d.settings.onboarded, lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      modalOpen: document.documentElement.classList.contains('modal-open'),
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null')
+    };
+  })()`);
+  console.log('   reload after Get started:', JSON.stringify(afterReload1));
+  check('reload after Get started does not reopen onboarding and restores Bengali + Saudi Arabia + Riyadh', afterReload1.open === false && afterReload1.onboarded === true && afterReload1.lang === 'bn' && afterReload1.countryCode === 'SA' && afterReload1.method === 'UmmAlQura' && afterReload1.methodCustomized === false && afterReload1.loc.name === 'Riyadh' && afterReload1.loc.country === 'Saudi Arabia' && afterReload1.loc.timezone === 'Asia/Riyadh' && afterReload1.loc.source === 'country' && afterReload1.htmlLang === 'bn' && afterReload1.htmlDir === 'ltr' && /[\u0980-\u09FF]/.test(afterReload1.title) && afterReload1.modalOpen === false && afterReload1.stored && afterReload1.stored.lang === 'bn' && afterReload1.stored.countryCode === 'SA', afterReload1);
+
+  // Skip path on a fresh visit
+  await freshVisit();
+  const skipped = await page.evaluate(`(async () => {
+    const d = ${D};
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const before = { open: d.onboardOpen, onboarded: d.settings.onboarded, lang: d.settings.lang, countryCode: d.settings.countryCode, loc: d.location.name, source: d.location.source };
+    const btn = [...document.querySelectorAll('.modal button')].find(b => b.offsetParent !== null && b.textContent.trim() === d.t('onbSkip'));
+    if (btn) btn.click();
+    await wait(450);
+    const raw = JSON.parse(localStorage.getItem('salah.settings.v1') || 'null');
+    return {
+      before, clicked: !!btn, open: d.onboardOpen, onboarded: d.settings.onboarded, lang: d.settings.lang, countryCode: d.settings.countryCode,
+      modalOpen: document.documentElement.classList.contains('modal-open'), storedOnboarded: raw && raw.onboarded, storedLang: raw && raw.lang,
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+  })()`);
+  console.log('   skip:', JSON.stringify(skipped));
+  check('Skip for now closes onboarding, marks onboarded and keeps English + auto-located IP fallback persisted', skipped.before.open === true && skipped.before.onboarded === false && skipped.before.lang === 'en' && skipped.clicked === true && skipped.open === false && skipped.onboarded === true && skipped.lang === 'en' && skipped.countryCode === '' && skipped.modalOpen === false && skipped.storedOnboarded === true && skipped.storedLang === 'en' && skipped.storedLoc && skipped.storedLoc.name === 'Karachi' && skipped.storedLoc.source === 'ip', skipped);
+  await reloadFresh();
+  const skipReload = await page.evaluate(`(() => {
+    const d = ${D};
+    return { open: d.onboardOpen, onboarded: d.settings.onboarded, lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method,
+      locName: d.location.name, locSource: d.location.source, approximate: d.approximate, htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir };
+  })()`);
+  check('reload after Skip does not reopen onboarding and keeps auto-located IP fallback', skipReload.open === false && skipReload.onboarded === true && skipReload.lang === 'en' && skipReload.countryCode === '' && skipReload.method === 'Karachi' && skipReload.locName === 'Karachi' && skipReload.locSource === 'ip' && skipReload.approximate === true && skipReload.htmlLang === 'en' && skipReload.htmlDir === 'ltr', skipReload);
+
+  // Use my current location path on a fresh visit: mocked GPS rejects -> mocked IP resolves Karachi, English stays
+  await freshVisit();
+  const useLoc = await page.evaluate(`(async () => {
+    const d = ${D};
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    window.__gpsCalls = 0;
+    window.getBrowserPosition = () => { window.__gpsCalls++; return Promise.reject({ code: 1, message: 'User denied Geolocation' }); };
+    d.toast = ''; d.locateError = ''; d.error = '';
+    const before = { open: d.onboardOpen, onboarded: d.settings.onboarded, lang: d.settings.lang, countryCode: d.settings.countryCode };
+    const btn = [...document.querySelectorAll('.modal button')].find(b => b.offsetParent !== null && b.textContent.trim() === d.t('onbUseLocation'));
+    if (btn) btn.click();
+    for (let i = 0; i < 90; i++) {
+      if (window.__gpsCalls > 0 && !d.locating && d.toast && /permission was denied/.test(d.toast)) break;
+      await wait(100);
+    }
+    await wait(300);
+    const raw = JSON.parse(localStorage.getItem('salah.settings.v1') || 'null');
+    return {
+      clicked: !!btn, gpsCalls: window.__gpsCalls, before,
+      open: d.onboardOpen, onboarded: d.settings.onboarded, lang: d.settings.lang, countryCode: d.settings.countryCode,
+      method: d.settings.method, methodCustomized: d.methodCustomized, locating: d.locating,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      approximate: d.approximate, toast: d.toast, locateError: d.locateError, error: d.error,
+      modalOpen: document.documentElement.classList.contains('modal-open'), htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir,
+      storedLang: raw && raw.lang, storedCountryCode: raw && raw.countryCode, storedOnboarded: raw && raw.onboarded, storedMethod: raw && raw.method,
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+  })()`);
+  console.log('   use location:', JSON.stringify(useLoc));
+  check('Use my current location closes onboarding and marks onboarded while keeping English', useLoc.before.open === true && useLoc.clicked === true && useLoc.gpsCalls === 1 && useLoc.open === false && useLoc.onboarded === true && useLoc.lang === 'en' && useLoc.countryCode === '' && useLoc.modalOpen === false && useLoc.htmlLang === 'en' && useLoc.htmlDir === 'ltr' && useLoc.storedLang === 'en' && useLoc.storedOnboarded === true && useLoc.storedCountryCode === '', useLoc);
+  check('Use my current location falls back to mocked IP (Karachi, Pakistan, Asia/Karachi, approximate) with denied toast', useLoc.loc.name === 'Karachi' && useLoc.loc.country === 'Pakistan' && useLoc.loc.timezone === 'Asia/Karachi' && useLoc.loc.source === 'ip' && useLoc.approximate === true && useLoc.method === 'Karachi' && useLoc.methodCustomized === false && useLoc.locating === false && useLoc.toast.indexOf('permission was denied') >= 0 && useLoc.toast.indexOf('approximate location') >= 0 && useLoc.locateError === '' && useLoc.error === '' && useLoc.storedMethod === 'Karachi' && useLoc.storedLoc && useLoc.storedLoc.source === 'ip' && useLoc.storedLoc.name === 'Karachi', useLoc);
+
+  const countryFlow = await page.evaluate(`(async () => {
+    const d = ${D};
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const out = {};
+    d.setCountry('SA');
+    await wait(320);
+    out.sa = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir,
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null'),
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+    d.setCountry('');
+    for (let i = 0; i < 70; i++) {
+      if (d.location.name === 'Karachi' && d.location.source === 'ip' && d.settings.method === 'Karachi') break;
+      await wait(100);
+    }
+    await wait(320);
+    const raw = JSON.parse(localStorage.getItem('salah.settings.v1') || 'null');
+    out.cleared = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir,
+      storedCountryCode: raw && raw.countryCode, storedLang: raw && raw.lang, storedMethod: raw && raw.method,
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+    const ok = d.applyLocation({ name: 'London', region: 'England', country: 'United Kingdom', lat: 51.5074, lng: -0.1278, timezone: 'Europe/London', source: 'search' });
+    await wait(300);
+    const raw2 = JSON.parse(localStorage.getItem('salah.settings.v1') || 'null');
+    out.normalLoc = {
+      ok, lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method,
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      storedLang: raw2 && raw2.lang, storedCode: raw2 && raw2.countryCode, storedMethod: raw2 && raw2.method
+    };
+    d.setCountry('SA');
+    await wait(320);
+    out.saAgain = { lang: d.settings.lang, dir: document.documentElement.dir, countryCode: d.settings.countryCode, method: d.settings.method, locName: d.location.name, locTz: d.location.timezone };
+    return out;
+  })()`);
+  console.log('   country flow:', JSON.stringify(countryFlow));
+  const csa = countryFlow.sa;
+  check('setCountry(SA) applies Arabic/RTL, Riyadh, UmmAlQura (methodCustomized false), country source and persists', csa.lang === 'ar' && csa.countryCode === 'SA' && csa.method === 'UmmAlQura' && csa.methodCustomized === false && csa.loc.name === 'Riyadh' && csa.loc.country === 'Saudi Arabia' && csa.loc.timezone === 'Asia/Riyadh' && csa.loc.source === 'country' && csa.htmlLang === 'ar' && csa.htmlDir === 'rtl' && csa.stored && csa.stored.lang === 'ar' && csa.stored.countryCode === 'SA' && csa.stored.method === 'UmmAlQura' && csa.stored.methodCustomized === false && csa.storedLoc && csa.storedLoc.name === 'Riyadh' && csa.storedLoc.source === 'country', csa);
+  const ccl = countryFlow.cleared;
+  check('setCountry("") clears countryCode without changing language (Arabic/RTL stays) and triggers autoLocate IP fallback (Karachi/Pakistan, Karachi method)', ccl.lang === 'ar' && ccl.countryCode === '' && ccl.method === 'Karachi' && ccl.loc.name === 'Karachi' && ccl.loc.country === 'Pakistan' && ccl.loc.timezone === 'Asia/Karachi' && ccl.loc.source === 'ip' && ccl.htmlLang === 'ar' && ccl.htmlDir === 'rtl' && ccl.storedCountryCode === '' && ccl.storedLang === 'ar' && ccl.storedMethod === 'Karachi' && ccl.storedLoc && ccl.storedLoc.name === 'Karachi' && ccl.storedLoc.source === 'ip', ccl);
+  const cnl = countryFlow.normalLoc;
+  check('normal applyLocation (search) applies country default method but never changes language or countryCode', cnl.ok === true && cnl.lang === 'ar' && cnl.countryCode === '' && cnl.method === 'MoonsightingCommittee' && cnl.htmlLang === 'ar' && cnl.htmlDir === 'rtl' && cnl.loc.name === 'London' && cnl.loc.country === 'United Kingdom' && cnl.loc.timezone === 'Europe/London' && cnl.loc.source === 'search' && cnl.storedLang === 'ar' && cnl.storedCode === '' && cnl.storedMethod === 'MoonsightingCommittee', cnl);
+  check('re-selecting SA before reload restores Arabic/Riyadh/UmmAlQura', countryFlow.saAgain.lang === 'ar' && countryFlow.saAgain.dir === 'rtl' && countryFlow.saAgain.countryCode === 'SA' && countryFlow.saAgain.method === 'UmmAlQura' && countryFlow.saAgain.locName === 'Riyadh' && countryFlow.saAgain.locTz === 'Asia/Riyadh', countryFlow.saAgain);
+
+  await reloadFresh();
+  const afterReload2 = await page.evaluate(`(() => {
+    const d = ${D};
+    return {
+      open: d.onboardOpen, onboarded: d.settings.onboarded, lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      locName: d.location.name, locCountry: d.location.country, locTz: d.location.timezone, locSource: d.location.source, approximate: d.approximate,
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, pageDir: getComputedStyle(document.documentElement).direction,
+      title: document.title, modalOpen: document.documentElement.classList.contains('modal-open'),
+      selectDir: getComputedStyle(document.querySelector('#country-select')).direction,
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null'),
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+  })()`);
+  console.log('   reload after SA:', JSON.stringify(afterReload2));
+  check('reload preserves Saudi Arabia Arabic/RTL (html dir=rtl, page + select direction rtl, Arabic title, no onboarding)', afterReload2.open === false && afterReload2.onboarded === true && afterReload2.lang === 'ar' && afterReload2.countryCode === 'SA' && afterReload2.method === 'UmmAlQura' && afterReload2.methodCustomized === false && afterReload2.locName === 'Riyadh' && afterReload2.locCountry === 'Saudi Arabia' && afterReload2.locTz === 'Asia/Riyadh' && afterReload2.locSource === 'country' && afterReload2.approximate === false && afterReload2.htmlLang === 'ar' && afterReload2.htmlDir === 'rtl' && afterReload2.pageDir === 'rtl' && /[\u0600-\u06FF]/.test(afterReload2.title) && afterReload2.modalOpen === false && afterReload2.selectDir === 'rtl' && afterReload2.stored && afterReload2.stored.lang === 'ar' && afterReload2.stored.countryCode === 'SA' && afterReload2.stored.method === 'UmmAlQura' && afterReload2.stored.onboarded === true && afterReload2.storedLoc && afterReload2.storedLoc.name === 'Riyadh' && afterReload2.storedLoc.source === 'country', afterReload2);
+
+  // Cleanup: stop IP mocking and clear persisted test keys.
+  try { await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: injectedIp.identifier }); } catch (e) {}
+  await page.evaluate(`(() => { try { localStorage.removeItem('salah.settings.v1'); localStorage.removeItem('salah.location.v1'); } catch (e) {} return true; })()`);
+  await sleep(250);
 
   await sleep(300);
   console.log('\nRuntime errors:', page.errors.length ? page.errors.join('\n') : 'none');

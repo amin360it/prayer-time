@@ -10,7 +10,8 @@
  *   assets/js/alpinejs-3.14.9.min.js      Alpine.js 3.14.9 CDN build
  *   assets/js/adhan-4.4.3.umd.min.js      Adhan.js 4.4.3 UMD bundle
  *   assets/css/fonts.css                  Google Fonts CSS rewritten to local ../fonts/ URLs
- *   assets/fonts/*.woff2                  Amiri 400/700 + Outfit variable (latin / latin-ext / arabic)
+ *   assets/fonts/*.woff2                  Noto Sans + Noto Sans/Naskh Arabic + Nastaliq Urdu +
+ *                                          Bengali + Devanagari + Thai (variable, all subsets)
  *   assets/licenses/*                     upstream license texts (best effort)
  *   assets/manifest.json                  path + bytes + sha256 + source for every file in assets
  *
@@ -33,7 +34,7 @@ const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..', '..');   // prayer-time/
 const assets = path.join(ROOT, 'assets');
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const FONTS_CSS_URL = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap';
+const FONTS_CSS_URL = 'https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400..700&family=Noto+Sans:wght@300..700&family=Noto+Sans+Arabic:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Thai:wght@400..700&display=swap';
 
 const VENDOR = [
   { file: 'js/tailwindcss-3.4.17.js', url: 'https://cdn.tailwindcss.com/3.4.17', note: 'Tailwind CSS Play CDN v3.4.17 (self-contained browser JIT build)' },
@@ -45,8 +46,13 @@ const LICENSES = [
   { file: 'licenses/tailwindcss-LICENSE.txt', url: 'https://cdn.jsdelivr.net/npm/tailwindcss@3.4.17/LICENSE' },
   { file: 'licenses/alpinejs-LICENSE.md', url: 'https://raw.githubusercontent.com/alpinejs/alpine/v3.14.9/LICENSE.md' },
   { file: 'licenses/adhanjs-LICENSE.txt', url: 'https://raw.githubusercontent.com/batoulapps/adhan-js/v4.4.3/LICENSE' },
-  { file: 'licenses/amiri-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt' },
-  { file: 'licenses/outfit-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/OFL.txt' },
+  { file: 'licenses/notosans-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt' },
+  { file: 'licenses/notosansarabic-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt' },
+  { file: 'licenses/notonaskharabic-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/OFL.txt' },
+  { file: 'licenses/notonastaliqurdu-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/OFL.txt' },
+  { file: 'licenses/notosansbengali-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansbengali/OFL.txt' },
+  { file: 'licenses/notosansdevanagari-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/OFL.txt' },
+  { file: 'licenses/notosansthai-OFL.txt', url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansthai/OFL.txt' },
 ];
 
 const LOCAL_SOURCES = {
@@ -89,15 +95,15 @@ async function vendorFonts(sources) {
     const subset = m[1];
     const body = m[2];
     const family = (body.match(/font-family:\s*'([^']+)'/) || [])[1];
-    const weight = (body.match(/font-weight:\s*(\d+)/) || [])[1] || '400';
+    const weight = ((body.match(/font-weight:\s*([^;]+)/) || [])[1] || '400').trim().replace(/\s+/g, '-');
     const url = (body.match(/url\((https:\/\/[^)]+)\)/) || [])[1];
     if (!family || !url) throw new Error('Unexpected @font-face block for subset "' + subset + '"');
     blocks.push({ subset, family, weight, url, body });
   }
   if (!blocks.length) throw new Error('No @font-face blocks parsed from Google Fonts CSS');
 
-  // Outfit is served as a variable font: the same woff2 URL backs every weight
-  // block, so name those files by family+subset only; Amiri gets weight in the name.
+  // Noto families are served as variable fonts (one woff2 URL per subset), so
+  // names include the weight range (e.g. noto-sans-latin-300-700.woff2).
   const usage = new Map();
   for (const b of blocks) usage.set(b.url, (usage.get(b.url) || 0) + 1);
   const fileFor = new Map();
@@ -121,7 +127,8 @@ async function vendorFonts(sources) {
     ' * fonts.css — self-hosted copy of the Google Fonts stylesheet used by index.html.',
     ' * Original URL: ' + FONTS_CSS_URL,
     ' * Vendored into assets by SCRIPTS/tools/fetch-assets.js; font files live in ../fonts/.',
-    ' * Families: Amiri (400, 700; arabic + latin + latin-ext) and Outfit (variable 300-700; latin + latin-ext).',
+    ' * Families: Noto Sans (300-700), Noto Sans Arabic / Naskh Arabic, Noto Nastaliq Urdu,',
+    ' *           Noto Sans Bengali, Noto Sans Devanagari and Noto Sans Thai (all subsets).',
     ' */',
     '',
   ].join('\n');

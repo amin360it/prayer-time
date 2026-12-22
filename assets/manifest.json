@@ -1,0 +1,296 @@
+{
+  "project": "prayer-time",
+  "generatedAt": "2026-12-22T12:51:45.968Z",
+  "note": "Static assets vendored locally for index.html. Runtime API endpoints are live services and are not vendored.",
+  "totalBytes": 2539622,
+  "files": [
+    {
+      "path": "css/fonts.css",
+      "bytes": 17967,
+      "sha256": "93fe3446653d3e6ee58a19e7d5a3e7f2af271c8621cbb8f7de3b18c5a53f1fea",
+      "source": "https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400..700&family=Noto+Sans:wght@300..700&family=Noto+Sans+Arabic:wght@400..700&family=Noto+Nastaliq+Urdu:wght@400..700&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Thai:wght@400..700&display=swap (rewritten to local ../fonts/ URLs)"
+    },
+    {
+      "path": "fonts/noto-naskh-arabic-arabic-400-700.woff2",
+      "bytes": 94032,
+      "sha256": "2a10d33e1f7129ab2b6ec76666e82ac5b509fbcfa7b4a3a1289bff42d2d64cd7",
+      "source": "https://fonts.gstatic.com/s/notonaskharabic/v44/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN2DHV20Lg.woff2"
+    },
+    {
+      "path": "fonts/noto-naskh-arabic-latin-400-700.woff2",
+      "bytes": 19696,
+      "sha256": "2a30d48ddf0a75254b40b236fcfe789aed180526224ccb5089fd0b49999e0ec0",
+      "source": "https://fonts.gstatic.com/s/notonaskharabic/v44/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN2GHV0.woff2"
+    },
+    {
+      "path": "fonts/noto-naskh-arabic-latin-ext-400-700.woff2",
+      "bytes": 10392,
+      "sha256": "3d7795251bdfdecb545a745ae027a05fbcd60c824b2a374fe3921881fbe4279b",
+      "source": "https://fonts.gstatic.com/s/notonaskharabic/v44/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN2IHV20Lg.woff2"
+    },
+    {
+      "path": "fonts/noto-naskh-arabic-math-400-700.woff2",
+      "bytes": 14284,
+      "sha256": "8e60f95fdb5e14d50f2571de500b312a96831e4fc7ecc6f30c54b54e4d5f4e48",
+      "source": "https://fonts.gstatic.com/s/notonaskharabic/v44/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN36HV20Lg.woff2"
+    },
+    {
+      "path": "fonts/noto-naskh-arabic-symbols-400-700.woff2",
+      "bytes": 9408,
+      "sha256": "ab68a53d846a9683111a565632e34ec0d5869f95ee28868035f72ad394dcfa38",
+      "source": "https://fonts.gstatic.com/s/notonaskharabic/v44/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN3oHV20Lg.woff2"
+    },
+    {
+      "path": "fonts/noto-nastaliq-urdu-arabic-400-700.woff2",
+      "bytes": 239060,
+      "sha256": "609856a4affa17480bec6ae2e77d0d3743acb94c7cbdc020aeb317b7eb7365f6",
+      "source": "https://fonts.gstatic.com/s/notonastaliqurdu/v23/LhW4MUPbN-oZdNFcBy1-DJYsEoTq5pu3SvoMC9Y.woff2"
+    },
+    {
+      "path": "fonts/noto-nastaliq-urdu-latin-400-700.woff2",
+      "bytes": 20492,
+      "sha256": "8860316c5372a2f252915984f81b5bbee9a083c19f162140a16f12d942163509",
+      "source": "https://fonts.gstatic.com/s/notonastaliqurdu/v23/LhW4MUPbN-oZdNFcBy1-DJYsEoTq5pu3T_oM.woff2"
+    },
+    {
+      "path": "fonts/noto-nastaliq-urdu-latin-ext-400-700.woff2",
+      "bytes": 11268,
+      "sha256": "9b3df13c9b8fb70ae597165d8d76142b3957feb2b6794610d70a8f180d120e12",
+      "source": "https://fonts.gstatic.com/s/notonastaliqurdu/v23/LhW4MUPbN-oZdNFcBy1-DJYsEoTq5pu3QfoMC9Y.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-arabic-arabic-400-700.woff2",
+      "bytes": 165960,
+      "sha256": "ce85091f020920b65762b387b194ef59457ea5b25b760f2dcc35240a94bb8669",
+      "source": "https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj4wv4r4xA.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-arabic-latin-400-700.woff2",
+      "bytes": 31416,
+      "sha256": "fed070abc960c5f214fcb02b7b178cdab751ef7facd79a899f571bc21d38b8f8",
+      "source": "https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj41v4o.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-arabic-latin-ext-400-700.woff2",
+      "bytes": 16816,
+      "sha256": "27fe6458d54bcf13a2fe92228dd932ef3de9439267ca214e5c9f6bb02659e614",
+      "source": "https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj47v4r4xA.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-arabic-math-400-700.woff2",
+      "bytes": 22716,
+      "sha256": "2c7bffd56133bb333f6f23d240ba72ee767aa3e7de67cb71fb83bbb3595ded2b",
+      "source": "https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj5Jv4r4xA.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-arabic-symbols-400-700.woff2",
+      "bytes": 14584,
+      "sha256": "090786c8626fb67f5c50809079ed7fe42eb68b95d1afccffeb86943ec10254a2",
+      "source": "https://fonts.gstatic.com/s/notosansarabic/v33/nwpCtLGrOAZMl5nJ_wfgRg3DrWFZWsnVBJ_sS6tlqHHFlj5bv4r4xA.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-bengali-bengali-400-700.woff2",
+      "bytes": 107720,
+      "sha256": "4ccdc6269af7581727fc3eea491831bda1962c1baaca7f2c0dec054bfddde478",
+      "source": "https://fonts.gstatic.com/s/notosansbengali/v33/Cn-fJsCGWQxOjaGwMQ6fIiMywrNJIky6nvd8BjzVMvJx2mc4I3mYvNY.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-bengali-latin-400-700.woff2",
+      "bytes": 25604,
+      "sha256": "814167d71aec0f1c1e678e23c5317dd977f9c464e06678a7bb132c6cbbe36da8",
+      "source": "https://fonts.gstatic.com/s/notosansbengali/v33/Cn-fJsCGWQxOjaGwMQ6fIiMywrNJIky6nvd8BjzVMvJx2mc4MXmY.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-bengali-latin-ext-400-700.woff2",
+      "bytes": 13616,
+      "sha256": "2270ecaab89cf255c1c225a769d93e02feb1f51518e477e22ab86af03fc1098c",
+      "source": "https://fonts.gstatic.com/s/notosansbengali/v33/Cn-fJsCGWQxOjaGwMQ6fIiMywrNJIky6nvd8BjzVMvJx2mc4P3mYvNY.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-cyrillic-300-700.woff2",
+      "bytes": 20080,
+      "sha256": "6ab64433de6077ca5ad31b05420450ce986a616a4ea47b6ad16f3217055dafc3",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5ardu2ui.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-cyrillic-ext-300-700.woff2",
+      "bytes": 70680,
+      "sha256": "82ff72b28e6610f2c62de49d0f295c160a157b2718fa814bb6c512ebfdebb31d",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5aPdu2ui.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-devanagari-300-700.woff2",
+      "bytes": 99236,
+      "sha256": "ea6a530b75d93de7dde68b1271c5b67a1af45031810db7cd4883f6620b7b1d3d",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5a_du2ui.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-devanagari-devanagari-400-700.woff2",
+      "bytes": 120056,
+      "sha256": "6c354352c14e6c5507f8c0fc8985134407d09f12c1577f5706ca58e62fb4cd2f",
+      "source": "https://fonts.gstatic.com/s/notosansdevanagari/v33/TuG7UUFzXI5FBtUq5a8bjKYTZjtRU6Sgv3NaV_SNmI0b8QQCQmHN5TV_9qo.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-devanagari-latin-400-700.woff2",
+      "bytes": 25076,
+      "sha256": "9982931f6e9edbe1d1e1bec7b98b713dd386c7c8a0eaee2f8eaad1c9429f30ec",
+      "source": "https://fonts.gstatic.com/s/notosansdevanagari/v33/TuG7UUFzXI5FBtUq5a8bjKYTZjtRU6Sgv3NaV_SNmI0b8QQCQmHN5DV_.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-devanagari-latin-ext-400-700.woff2",
+      "bytes": 13576,
+      "sha256": "787d445aa5f02adcb61ded2fc341dd168afde6f35aa20a95c9135a54914c2e54",
+      "source": "https://fonts.gstatic.com/s/notosansdevanagari/v33/TuG7UUFzXI5FBtUq5a8bjKYTZjtRU6Sgv3NaV_SNmI0b8QQCQmHN6jV_9qo.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-greek-300-700.woff2",
+      "bytes": 21776,
+      "sha256": "7f655207c2f6c140c327d6bd263bccc7a11833084f4fb0c51d9a24b7cd753651",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5a3du2ui.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-greek-ext-300-700.woff2",
+      "bytes": 10760,
+      "sha256": "790b255c10c32e0b10bdcd961abad098c9697b7ffbabc1b09aca0b17af3201fd",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5aLdu2ui.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-latin-300-700.woff2",
+      "bytes": 35820,
+      "sha256": "51ca196f49a33e79e7870ff88ebd2829a3f627a51e7d690986618f0e7ad2b52d",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5a7duw.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-latin-ext-300-700.woff2",
+      "bytes": 167960,
+      "sha256": "6d5a79315528df191b9d86f97b0c4272a8b588fcb166773fe6588ac795de0613",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5aDdu2ui.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-thai-latin-400-700.woff2",
+      "bytes": 30748,
+      "sha256": "1a66f268c8d76575807979309cbbac3aff7b61919f59ea19fdc821d92fb407f3",
+      "source": "https://fonts.gstatic.com/s/notosansthai/v29/iJWQBXeUZi_OHPqn4wq6hQ2_hbJ1xyN9wd43SofNWcdfPI2h.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-thai-latin-ext-400-700.woff2",
+      "bytes": 15944,
+      "sha256": "49929deb3afa3fea37b19fdd148889ef19b3e44a8452b13568af089a7d5db934",
+      "source": "https://fonts.gstatic.com/s/notosansthai/v29/iJWQBXeUZi_OHPqn4wq6hQ2_hbJ1xyN9wd43SofNWcdfMo2hX2g.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-thai-thai-400-700.woff2",
+      "bytes": 26924,
+      "sha256": "1f5a173641bbcb3ca4fb0a986858b6b07f8cd5dd2ed61236b40548c7a3c7292f",
+      "source": "https://fonts.gstatic.com/s/notosansthai/v29/iJWQBXeUZi_OHPqn4wq6hQ2_hbJ1xyN9wd43SofNWcdfKI2hX2g.woff2"
+    },
+    {
+      "path": "fonts/noto-sans-vietnamese-300-700.woff2",
+      "bytes": 14456,
+      "sha256": "791e3f213c155a5b1f4bbe4cbf8e33f321cfb7f46248a5ed11077dc79209a63c",
+      "source": "https://fonts.gstatic.com/s/notosans/v42/o-0bIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjc5aHdu2ui.woff2"
+    },
+    {
+      "path": "img/favicon.svg",
+      "bytes": 200,
+      "sha256": "4e4d07b334bb3a79116bac86a903c87174e0513b0097d994b7526d3e133a90eb",
+      "source": "extracted from index.html <link rel=\"icon\"> data URI"
+    },
+    {
+      "path": "img/pattern.svg",
+      "bytes": 352,
+      "sha256": "4ec865819a557ca0bdeacaa96ae85db9d49c04cc6e28c332d352517d1b32d417",
+      "source": "extracted from index.html body background data URI"
+    },
+    {
+      "path": "img/select-chevron.svg",
+      "bytes": 211,
+      "sha256": "680154fdab2472597548f51d95b55e5bb799ba4a6e3ca5f4ed6c2b26456a96cb",
+      "source": "extracted from index.html select.input background data URI"
+    },
+    {
+      "path": "js/adhan-4.4.3.umd.min.js",
+      "bytes": 16000,
+      "sha256": "6161c09d5eb3e975c04c6bc136bece212973f5eb225cddecc9f74e01bade572c",
+      "source": "https://cdn.jsdelivr.net/npm/adhan@4.4.3/lib/bundles/adhan.umd.min.js"
+    },
+    {
+      "path": "js/alpinejs-3.14.9.min.js",
+      "bytes": 44758,
+      "sha256": "3ed1eed252488921df65e363d6715deb04d7f92aaedb9e52199fdf73cb1e0ad3",
+      "source": "https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"
+    },
+    {
+      "path": "js/i18n.js",
+      "bytes": 528765,
+      "sha256": "779fe88b91814c70af90855bfd3e8342c843cb1eb60b061ffdfb0e7a7e0b1417",
+      "source": "unknown"
+    },
+    {
+      "path": "js/tailwindcss-3.4.17.js",
+      "bytes": 407279,
+      "sha256": "176e894661aa9cdc9a5cba6c720044cbbf7b8bd80d1c9a142a7c24b1b6c50d15",
+      "source": "https://cdn.tailwindcss.com/3.4.17"
+    },
+    {
+      "path": "licenses/adhanjs-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "60ff1bbadcc093e0d224364b6ed1a439e9b8f8f05a4dd59c45c91d340b728136",
+      "source": "https://raw.githubusercontent.com/batoulapps/adhan-js/v4.4.3/LICENSE"
+    },
+    {
+      "path": "licenses/alpinejs-LICENSE.md",
+      "bytes": 1092,
+      "sha256": "5f05c4925dd3edf049a70b4b403ac0dd43b20f72501d9359911ddd25d5ac657d",
+      "source": "https://raw.githubusercontent.com/alpinejs/alpine/v3.14.9/LICENSE.md"
+    },
+    {
+      "path": "licenses/notonaskharabic-OFL.txt",
+      "bytes": 4382,
+      "sha256": "a7a5a25eb188bf1cd96982030d53e23c33485c69b1044a562254226857ee13af",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/OFL.txt"
+    },
+    {
+      "path": "licenses/notonastaliqurdu-OFL.txt",
+      "bytes": 4384,
+      "sha256": "e90279e3fb2003c4d54f8685e25274bd7838b1b21c891520d71dbdb1d4a98907",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/OFL.txt"
+    },
+    {
+      "path": "licenses/notosans-OFL.txt",
+      "bytes": 4396,
+      "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt"
+    },
+    {
+      "path": "licenses/notosansarabic-OFL.txt",
+      "bytes": 4382,
+      "sha256": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt"
+    },
+    {
+      "path": "licenses/notosansbengali-OFL.txt",
+      "bytes": 4383,
+      "sha256": "754f0e221aa7d5a915489f3bf1f20fe53ddc35ab2834a4d91656d78f9622de70",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansbengali/OFL.txt"
+    },
+    {
+      "path": "licenses/notosansdevanagari-OFL.txt",
+      "bytes": 4386,
+      "sha256": "a216f6f8d85c7228093e0ee5e258d9d377e6671f68acb4db1930b29583d0f331",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/OFL.txt"
+    },
+    {
+      "path": "licenses/notosansthai-OFL.txt",
+      "bytes": 4380,
+      "sha256": "2e98fd23a52d253db8612cd5942c8f2ff4111b21d2367050fdca91d8ccc374a0",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansthai/OFL.txt"
+    },
+    {
+      "path": "licenses/tailwindcss-LICENSE.txt",
+      "bytes": 1071,
+      "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985",
+      "source": "https://cdn.jsdelivr.net/npm/tailwindcss@3.4.17/LICENSE"
+    }
+  ]
+}

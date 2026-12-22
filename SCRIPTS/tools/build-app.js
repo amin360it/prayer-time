@@ -4,9 +4,10 @@
  * Usage:
  *   node SCRIPTS/tools/build-app.js
  *
- * Copies index.html and the complete assets/ tree (js, css, fonts, img,
- * licenses, manifest) into app/ with relative paths preserved, so app/ can be
- * uploaded to any static host as-is (also works from file://).
+ * Copies index.html, the web app manifest, the offline service worker and the
+ * complete assets/ tree (js, css, fonts, img, licenses, manifest) into app/
+ * with relative paths preserved, so app/ can be uploaded to any static host
+ * as-is (also works from file://; the service worker activates over http(s)).
  */
 'use strict';
 
@@ -31,6 +32,10 @@ function copyDir(src, dest) {
 fs.rmSync(APP, { recursive: true, force: true });
 fs.mkdirSync(APP, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(APP, 'index.html'));
+for (const file of ['manifest.webmanifest', 'sw.js']) {
+  const src = path.join(ROOT, file);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(APP, file));
+}
 copyDir(SRC_assets, OUT_assets);
 
 let count = 0;

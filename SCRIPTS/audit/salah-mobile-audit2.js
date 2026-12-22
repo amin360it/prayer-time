@@ -251,7 +251,8 @@ const DAYS_MEASURE = `(() => {
 /* ---------------- Drawer audit ---------------- */
 const DRAWER_AUDIT = `(async () => {
   const d = ${D}; window.scrollTo(0, 0); d.settingsOpen = true;
-  await new Promise(r => setTimeout(r, 430));
+  // Allow the 300ms slide-in plus frame scheduling/a slow headless paint to finish.
+  await new Promise(r => setTimeout(r, 750));
   const drawer = document.querySelector('.drawer'); const dr = drawer.getBoundingClientRect();
   const head = drawer.querySelector('.border-b'); const close = head.querySelector('button'); const closeR = close.getBoundingClientRect();
   const textBox = head.firstElementChild; const h2 = textBox.querySelector('h2'); const sub = textBox.querySelector('p');

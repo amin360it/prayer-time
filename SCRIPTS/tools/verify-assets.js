@@ -88,10 +88,12 @@ for (const u of inlineCssUrls) {
   check('inline CSS url("' + u + '") exists', !u.startsWith('/') && fs.existsSync(resolved), { resolved });
 }
 check('favicon is a local SVG file', /<link[^>]+rel="icon"[^>]+href="assets\/img\/favicon\.svg"/.test(html));
+check('web app manifest is local and exists', /<link[^>]+rel="manifest"[^>]+href="manifest\.webmanifest"/.test(html) && fs.existsSync(path.join(ROOT, 'manifest.webmanifest')));
 check('fonts stylesheet is local (assets/css/fonts.css)', /<link[^>]+rel="stylesheet"[^>]+href="assets\/css\/fonts\.css"/.test(html));
 check('Tailwind loads from local assets/js', /<script[^>]+src="assets\/js\/tailwindcss-3\.4\.17\.js"/.test(html));
 check('Adhan loads from local assets/js before the app script', /<script[^>]+src="assets\/js\/adhan-4\.4\.3\.umd\.min\.js"><\/script>/.test(html));
 check('Alpine loads from local assets/js with defer', /<script[^>]+defer[^>]+src="assets\/js\/alpinejs-3\.14\.9\.min\.js"/.test(html));
+check('offline service worker registration is local and sw.js exists', /serviceWorker\.register\('sw\.js'\)/.test(html) && fs.existsSync(path.join(ROOT, 'sw.js')));
 
 console.log('\n== 3. No remaining external static-asset hosts in index.html ==');
 const cdnHits = [];
@@ -112,8 +114,9 @@ const fontsCssPath = path.join(assets, 'css', 'fonts.css');
 const fontsCss = fs.readFileSync(fontsCssPath, 'utf8');
 const fontUrls = [...fontsCss.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map((m) => m[1]);
 const families = [...new Set([...fontsCss.matchAll(/font-family:\s*'([^']+)'/g)].map((m) => m[1]))];
-check('fonts.css @font-face families are Amiri + Outfit', families.includes('Amiri') && families.includes('Outfit') && families.length === 2, families);
-check('fonts.css has 16 @font-face blocks (Amiri 6 + Outfit 10)', (fontsCss.match(/@font-face/g) || []).length === 16, (fontsCss.match(/@font-face/g) || []).length);
+const NOTO_FAMILIES = ['Noto Sans', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Thai'];
+check('fonts.css @font-face families are the 7 Noto families', NOTO_FAMILIES.every((f) => families.includes(f)) && families.length === NOTO_FAMILIES.length, families);
+check('fonts.css has 30 Noto @font-face blocks (variable subsets)', (fontsCss.match(/@font-face/g) || []).length === 30, (fontsCss.match(/@font-face/g) || []).length);
 const badFontUrls = fontUrls.filter((u) => /^https?:/i.test(u) || u.startsWith('/'));
 check('fonts.css has no remote or absolute font URLs', badFontUrls.length === 0, badFontUrls);
 for (const u of [...new Set(fontUrls)]) {
@@ -122,7 +125,7 @@ for (const u of [...new Set(fontUrls)]) {
 }
 const referencedFonts = new Set(fontUrls.map((u) => path.basename(u)));
 const diskFonts = fs.readdirSync(path.join(assets, 'fonts')).filter((f) => f.endsWith('.woff2'));
-check('every font file in assets/fonts is referenced by fonts.css', diskFonts.every((f) => referencedFonts.has(f)) && diskFonts.length === 8, {
+check('every font file in assets/fonts is referenced by fonts.css', diskFonts.every((f) => referencedFonts.has(f)) && diskFonts.length === 30, {
   diskFonts, referencedFonts: [...referencedFonts],
 });
 

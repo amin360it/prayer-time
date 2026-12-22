@@ -482,6 +482,250 @@ function refTimes(loc, dateParts, meta, opts) {
   await fetch('http://127.0.0.1:' + PORT + '/json/close/' + target3.id);
   page3.ws.close();
 
+  /* ===================== 7. HERO ACCURACY: CURRENT SALAH, NEXT OBLIGATORY, GAP ===================== */
+  console.log('\n== 7. Hero accuracy (current salah, next obligatory, pre-Fajr, sunrise–Dhuhr gap) ==');
+  const hero = await page.evaluate(`(async () => {
+    const d = ${D};
+    d.stopClock();
+    d.settingsOpen = false; d.locationOpen = false; d.onboardOpen = false;
+    d.setLanguage('en');
+    d.settings.onboarded = false;
+    d.methodCustomized = false;
+    d.settings.method = 'MuslimWorldLeague';
+    d.settings.madhab = 'shafi'; d.settings.hour12 = true; d.settings.showSeconds = false;
+    d.settings.adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+    d.applyLocation({ name: 'Dhaka', region: 'Dhaka Division', country: 'Bangladesh', lat: 23.8103, lng: 90.4125, timezone: 'Asia/Dhaka', source: 'search' });
+    d.methodCustomized = false; d.settings.method = 'Karachi'; d.settings.madhab = 'shafi';
+    d.settings.hour12 = true; d.settings.showSeconds = false;
+    d.settings.adjustments = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+    d.persistSettings();
+    const tick = () => new Promise(r => setTimeout(r, 75));
+    const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
+    const snap = (label) => {
+      const h = d.hero, cs = d.currentSalah, c = d.currentPrayer, n = d.nextObligatory;
+      const bar = document.querySelector('.hero [role=progressbar]');
+      const ps = [...document.querySelectorAll('.hero p')];
+      const visPs = ps.filter(p => p.offsetParent !== null).map(p => norm(p.textContent));
+      return {
+        label, now: d.now.toISOString(),
+        currentPrayer: c ? { key: c.key, name: c.name, startTime: c.startTime, endTime: c.endTime, endName: c.endName, endDay: c.endDay } : null,
+        previousPrayer: d.previousPrayer ? { key: d.previousPrayer.key, name: d.previousPrayer.name, time: d.previousPrayer.time, yesterday: !!d.previousPrayer.yesterday } : null,
+        nextPrayer: d.nextPrayer ? { key: d.nextPrayer.key, name: d.nextPrayer.name, time: d.nextPrayer.time, tomorrow: !!d.nextPrayer.tomorrow } : null,
+        currentSalah: cs ? { key: cs.key, name: cs.name, startTime: cs.startTime, endTime: cs.endTime, endName: cs.endName, startDay: cs.startDay, endDay: cs.endDay, startDayLabel: cs.startDayLabel, endDayLabel: cs.endDayLabel, startLabel: cs.startLabel, endLabel: cs.endLabel, progress: Math.round(cs.progress), progressRaw: cs.progress, remaining: cs.remaining, countdown: cs.countdown } : null,
+        nextObligatory: n ? { key: n.key, name: n.name, time: n.time, day: n.day, dayLabel: n.dayLabel, tomorrow: n.tomorrow } : null,
+        hero: { mode: h.mode, gap: h.gap, name: h.name, label: h.label, countdown: h.countdown, progress: Math.round(h.progress), progressRaw: h.progress, nextLabel: h.nextLabel, gapText: h.gapText || '', beginsLabel: h.beginsLabel || '', aria: h.aria },
+        legacy: { progress: d.progress, countdown: d.countdown, heroProgress: d.heroProgress, heroCountdown: d.heroCountdown, cards: d.prayerCards.length, five: d.fivePrayers.length, other: d.otherTimes.length, extras: d.extras.length },
+        dom: {
+          heading: norm(document.querySelector('#next-prayer-heading').textContent),
+          countdown: norm(document.querySelector('.hero .mono.mt-1').textContent),
+          barNow: bar.getAttribute('aria-valuenow'), aria: bar.getAttribute('aria-label'),
+          badge: norm(document.querySelector('.hero .live-dot').nextElementSibling.textContent),
+          labelShown: visPs.includes(h.label),
+          visibleParagraphs: visPs,
+          text: norm(document.querySelector('.hero').textContent)
+        }
+      };
+    };
+    const at = async (label, date) => { d.now = date instanceof Date ? date : new Date(date); d.recalculate(); await tick(); return snap(label); };
+    // Fixed reference day in Dhaka: 2026-12-20
+    d.now = new Date('2026-12-20T06:00:00Z'); d.recalculate();
+    const day = {
+      fajr: d.formatTime(d.dayTimes.fajr), sunrise: d.formatTime(d.dayTimes.sunrise),
+      dhuhr: d.formatTime(d.dayTimes.dhuhr), asr: d.formatTime(d.dayTimes.asr),
+      maghrib: d.formatTime(d.dayTimes.maghrib), isha: d.formatTime(d.dayTimes.isha),
+      nextFajr: d.formatTime(d.tomorrowTimes.fajr), yesterdayIsha: d.formatTime(d.yesterdayTimes.isha)
+    };
+    const out = { day };
+    out.preDawn = await at('preDawn', '2026-12-19T18:30:00Z'); // 00:30 Dhaka Dec 20
+    out.fajr = await at('fajr', '2026-12-19T23:30:00Z'); // 05:30 Dhaka Dec 20
+    const gapDate = new Date(d.dayTimes.sunrise.getTime() + 60000);
+    out.gap = await at('gap', gapDate);
+    out.dhuhr = await at('dhuhr', d.dayTimes.dhuhr);
+    out.maghrib = await at('maghrib', '2026-12-20T12:11:00Z'); // 18:11 Dhaka Dec 20
+    out.isha = await at('isha', '2026-12-20T17:00:00Z'); // 23:00 Dhaka Dec 20
+    out.lateIsha = await at('lateIsha', '2026-12-20T23:00:00Z'); // 05:00 Dhaka Dec 21
+    d.now = new Date(); d.recalculate(); d.startClock();
+    return out;
+  })()`);
+  check('hero reference day in Dhaka (Karachi) computes expected timings', hero.day.yesterdayIsha === '6:36 PM' && hero.day.fajr === '5:15 AM' && hero.day.sunrise === '6:36 AM' && hero.day.dhuhr === '11:57 AM' && hero.day.asr === '2:56 PM' && hero.day.maghrib === '5:16 PM' && hero.day.isha === '6:37 PM' && hero.day.nextFajr === '5:15 AM', hero.day);
+  const p = hero.preDawn;
+  check('00:30 pre-Fajr: current salah is yesterday\'s Isha running until today\'s Fajr', p.currentPrayer && p.currentPrayer.key === 'isha' && p.currentSalah && p.currentSalah.key === 'isha' && p.currentSalah.startDay === 'yesterday' && p.currentSalah.endDay === 'today' && p.currentSalah.endDayLabel === 'today' && p.currentSalah.endName === 'Fajr' && p.currentSalah.startTime === '6:36 PM' && p.currentSalah.endTime === '5:15 AM', p.currentSalah || p);
+  check('00:30 pre-Fajr: hero shows Isha, Starts/Ends, progress and remaining time', p.hero.mode === 'current' && p.hero.gap === false && p.hero.name === 'Isha' && p.hero.countdown === '04:45:00' && p.hero.label === 'Time remaining in Isha' && p.hero.nextLabel === 'Next: Fajr · today 5:15 AM' && p.currentSalah.countdown === '04:45:00' && Math.round(p.currentSalah.progress) === 55 && p.currentSalah.startLabel === 'Started yesterday at 6:36 PM' && p.currentSalah.endLabel === 'Ends today at 5:15 AM', p.hero);
+  check('00:30 pre-Fajr: next obligatory is today\'s Fajr (not tomorrow)', p.nextObligatory && p.nextObligatory.key === 'fajr' && p.nextObligatory.tomorrow === false && p.nextObligatory.day === 'today' && p.nextObligatory.time === '5:15 AM', p.nextObligatory);
+  check('00:30 pre-Fajr: hero DOM matches getters (heading, countdown, aria, Starts/Ends, next line)', p.dom.heading === 'Isha' && p.dom.countdown === '04:45:00' && p.dom.barNow === '55' && p.dom.aria === 'Progress of the current Isha prayer window' && p.dom.labelShown && p.dom.text.includes('Starts 6:36 PM yesterday') && p.dom.text.includes('Ends 5:15 AM (today · Fajr)') && p.dom.text.includes('Next: Fajr · today 5:15 AM') && p.dom.text.includes('Current prayer'), p.dom);
+  const f = hero.fajr;
+  check('05:30 Fajr: hero shows current Fajr window until Sunrise and next Dhuhr', f.currentSalah && f.currentSalah.key === 'fajr' && f.currentSalah.startDay === 'today' && f.currentSalah.endDay === 'today' && f.currentSalah.endTime === '6:36 AM' && f.currentSalah.endName === 'Sunrise' && f.hero.mode === 'current' && f.hero.name === 'Fajr' && f.hero.countdown === '01:06:00' && Math.round(f.currentSalah.progress) === 19 && f.nextObligatory.key === 'dhuhr' && f.nextObligatory.tomorrow === false && f.nextObligatory.time === '11:57 AM' && f.hero.nextLabel === 'Next: Dhuhr · today 11:57 AM', { cs: f.currentSalah, hero: f.hero, next: f.nextObligatory });
+  check('05:30 Fajr: hero DOM reflects Fajr, countdown, progress and next Dhuhr', f.dom.heading === 'Fajr' && f.dom.countdown === '01:06:00' && f.dom.barNow === '19' && f.dom.labelShown && f.dom.text.includes('Next: Dhuhr · today 11:57 AM') && f.dom.text.includes('Current prayer'), f.dom);
+  const g = hero.gap;
+  check('sunrise→Dhuhr gap: no current prayer/salah; next obligatory is today\'s Dhuhr', g.currentPrayer === null && g.currentSalah === null && g.nextObligatory && g.nextObligatory.key === 'dhuhr' && g.nextObligatory.tomorrow === false && g.nextObligatory.time === '11:57 AM' && g.nextPrayer && g.nextPrayer.key === 'dhuhr', g);
+  check('sunrise→Dhuhr gap: hero waits for Dhuhr with gap text and begins label', g.hero.mode === 'waiting' && g.hero.gap === true && g.hero.name === 'Dhuhr' && g.hero.label === 'Time until Dhuhr' && g.hero.gapText === 'Duha time — no obligatory prayer in progress' && g.hero.beginsLabel === 'Begins today at 11:57 AM' && g.hero.nextLabel === 'Next: Dhuhr · today 11:57 AM' && /^0\d:\d\d:\d\d$/.test(g.hero.countdown), g.hero);
+  const gapVis = g.dom.visibleParagraphs.join(' | ');
+  check('sunrise→Dhuhr gap: hero DOM shows Dhuhr, Next prayer badge, gap and begins text (no Starts/Ends)', g.dom.heading === 'Dhuhr' && g.dom.badge === 'Next prayer' && g.dom.labelShown && g.dom.countdown === g.hero.countdown && gapVis.includes('Duha time — no obligatory prayer in progress') && gapVis.includes('Begins today at 11:57 AM') && gapVis.includes('Next: Dhuhr · today 11:57 AM') && !gapVis.includes('Starts') && !gapVis.includes('Ends'), { badge: g.dom.badge, gapVis });
+  const dh = hero.dhuhr;
+  check('exact Dhuhr start: Dhuhr is current at 0% with Asr next', dh.currentSalah && dh.currentSalah.key === 'dhuhr' && Math.round(dh.currentSalah.progress) === 0 && dh.currentSalah.startTime === '11:57 AM' && dh.currentSalah.endTime === '2:56 PM' && dh.currentSalah.endName === 'Asr' && dh.nextObligatory && dh.nextObligatory.key === 'asr' && dh.nextObligatory.time === '2:56 PM' && dh.hero.mode === 'current' && dh.hero.name === 'Dhuhr' && dh.hero.nextLabel === 'Next: Asr · today 2:56 PM' && dh.dom.heading === 'Dhuhr' && dh.dom.badge === 'Current prayer' && dh.dom.barNow === '0' && dh.dom.countdown === dh.hero.countdown && dh.dom.labelShown, { cs: dh.currentSalah, next: dh.nextObligatory, hero: dh.hero, dom: dh.dom });
+  const m = hero.maghrib;
+  check('18:11 Maghrib: current Maghrib until Isha (68%, 26 min left), Isha next', m.currentSalah && m.currentSalah.key === 'maghrib' && m.currentSalah.startTime === '5:16 PM' && m.currentSalah.endTime === '6:37 PM' && m.currentSalah.endName === 'Isha' && Math.round(m.currentSalah.progress) === 68 && m.currentSalah.countdown === '00:26:00' && m.hero.name === 'Maghrib' && m.hero.countdown === '00:26:00' && m.nextObligatory && m.nextObligatory.key === 'isha' && m.nextObligatory.time === '6:37 PM' && m.hero.nextLabel === 'Next: Isha · today 6:37 PM' && m.dom.heading === 'Maghrib' && m.dom.barNow === '68' && m.dom.countdown === '00:26:00', { cs: m.currentSalah, hero: m.hero, dom: m.dom });
+  const i = hero.isha;
+  check('23:00 Isha: current Isha runs today→tomorrow Fajr; next Fajr is tomorrow', i.currentSalah && i.currentSalah.key === 'isha' && i.currentSalah.startDay === 'today' && i.currentSalah.endDay === 'tomorrow' && i.currentSalah.endName === 'Fajr' && Math.round(i.currentSalah.progress) === 41 && i.currentSalah.countdown === '06:15:00' && i.hero.name === 'Isha' && i.hero.nextLabel === 'Next: Fajr · tomorrow 5:15 AM' && i.nextObligatory && i.nextObligatory.key === 'fajr' && i.nextObligatory.tomorrow === true && i.nextObligatory.day === 'tomorrow' && i.nextObligatory.time === '5:15 AM' && i.currentSalah.startLabel === 'Started today at 6:37 PM' && i.currentSalah.endLabel === 'Ends tomorrow at 5:15 AM', { cs: i.currentSalah, next: i.nextObligatory, hero: i.hero });
+  check('23:00 Isha: hero DOM shows tomorrow Fajr next and end-day label', i.dom.heading === 'Isha' && i.dom.countdown === '06:15:00' && i.dom.barNow === '41' && i.dom.text.includes('Ends 5:15 AM (tomorrow · Fajr)') && i.dom.text.includes('Next: Fajr · tomorrow 5:15 AM'), i.dom);
+  check('legacy timing getters/progress/countdown remain consistent with hero view model', i.legacy.heroProgress === i.hero.progressRaw && i.legacy.heroCountdown === i.hero.countdown && i.legacy.cards === 6 && i.legacy.five === 5 && i.legacy.other >= 6 && i.legacy.extras >= 4 && typeof i.legacy.progress === 'number' && /^\d\d:\d\d:\d\d$/.test(i.legacy.countdown), i.legacy);
+  const li = hero.lateIsha;
+  check('05:00 post-midnight: Isha yesterday→today Fajr at 98% with 15 min left', li.currentSalah && li.currentSalah.key === 'isha' && li.currentSalah.startDay === 'yesterday' && li.currentSalah.endDay === 'today' && Math.round(li.currentSalah.progress) === 98 && li.currentSalah.countdown === '00:15:00' && li.currentSalah.startLabel === 'Started yesterday at 6:37 PM' && li.currentSalah.endLabel === 'Ends today at 5:15 AM' && li.nextObligatory && li.nextObligatory.key === 'fajr' && li.nextObligatory.tomorrow === false && li.nextObligatory.day === 'today' && li.nextObligatory.time === '5:15 AM' && li.hero.mode === 'current' && li.hero.name === 'Isha' && li.hero.nextLabel === 'Next: Fajr · today 5:15 AM' && li.dom.heading === 'Isha' && li.dom.countdown === '00:15:00' && li.dom.barNow === '98' && li.dom.text.includes('Starts 6:37 PM yesterday') && li.dom.text.includes('Ends 5:15 AM (today · Fajr)'), { cs: li.currentSalah, next: li.nextObligatory, dom: li.dom });
+
+  /* ===================== 8. I18N, COUNTRIES, RTL & RESET PRESERVATION ===================== */
+  console.log('\n== 8. i18n (30 languages, 197 countries), country switch, RTL, reset preservation ==');
+  const i18n = await page.evaluate(`(async () => {
+    const d = ${D};
+    const tick = (ms) => new Promise(r => setTimeout(r, ms || 90));
+    const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
+    const out = {};
+    d.methodCustomized = false;
+    d.applyLocation({ name: 'Dhaka', region: 'Dhaka Division', country: 'Bangladesh', lat: 23.8103, lng: 90.4125, timezone: 'Asia/Dhaka', source: 'search' });
+    if (d.settings.lang !== 'en') d.setLanguage('en');
+    await tick(130);
+    out.languages = d.languages.map(l => ({ code: l.code, native: l.native, rtl: !!l.rtl }));
+    out.firstTwo = out.languages.slice(0, 2).map(l => l.code);
+    out.rtlCodes = out.languages.filter(l => l.rtl).map(l => l.code);
+    out.countries = d.countries.length;
+    out.countryCodes = d.countries.map(c => c.code);
+    const en = {
+      title: document.title, brandTagline: norm(document.querySelector('.brand-tagline').textContent),
+      tabs: [...document.querySelectorAll('[role=tab]')].map(x => norm(x.textContent)),
+      qibla: norm(document.querySelector('#qibla-heading').textContent),
+      sun: norm(document.querySelector('#sun-heading').textContent),
+      prayer: norm(document.querySelector('#today-heading').textContent),
+      methodLabel: d.methodInfo.label, methodRegion: d.methodInfo.region, methodNote: d.methodInfo.note,
+      gregorian: d.gregorian, hijri: d.hijri, clock: d.clock
+    };
+    out.en = en;
+    d.setCountry('BD'); await tick(160);
+    const bdSel = getComputedStyle(document.querySelector('#country-select'));
+    const langSel = document.querySelector('#lang-select');
+    const cSel = document.querySelector('#country-select');
+    out.bd = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, computedDir: getComputedStyle(document.documentElement).direction,
+      title: document.title, brandTagline: norm(document.querySelector('.brand-tagline').textContent),
+      tabs: [...document.querySelectorAll('[role=tab]')].map(x => norm(x.textContent)),
+      qibla: norm(document.querySelector('#qibla-heading').textContent),
+      sun: norm(document.querySelector('#sun-heading').textContent),
+      prayer: norm(document.querySelector('#today-heading').textContent),
+      methodLabel: d.methodInfo.label, methodRegion: d.methodInfo.region, methodNote: d.methodInfo.note,
+      extras: d.extras.map(x => x.name),
+      otherByKey: Object.fromEntries(d.otherTimes.map(x => [x.key, { name: x.name, start: x.startTime, end: x.endTime, startRef: x.startRef, endRef: x.endRef }])),
+      heroName: d.hero.name, domHeroName: norm(document.querySelector('#next-prayer-heading').textContent),
+      gregorian: d.gregorian, hijri: d.hijri, clock: d.clock,
+      today: d.thirtyDays[0] ? { day: d.thirtyDays[0].day, weekday: d.thirtyDays[0].weekday, ranges: JSON.parse(JSON.stringify(d.thirtyDays[0].ranges)) } : null,
+      selectBgPos: bdSel.backgroundPosition,
+      langOptions: langSel ? langSel.options.length : 0, countryOptions: cSel ? cSel.options.length : 0,
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null'),
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+    d.setCountry('SA'); await tick(180);
+    const cSelStyle = getComputedStyle(document.querySelector('#country-select'));
+    out.sa = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, computedDir: getComputedStyle(document.documentElement).direction,
+      bodyDir: getComputedStyle(document.body).direction, title: document.title,
+      brandTagline: norm(document.querySelector('.brand-tagline').textContent),
+      tabs: [...document.querySelectorAll('[role=tab]')].map(x => norm(x.textContent)),
+      qibla: norm(document.querySelector('#qibla-heading').textContent),
+      selectDir: cSelStyle.direction, selectBgPos: cSelStyle.backgroundPosition,
+      methodLabel: d.methodInfo.label, methodRegion: d.methodInfo.region, methodNote: d.methodInfo.note,
+      clock: d.clock, gregorian: d.gregorian, hijri: d.hijri, timeSample: d.formatTime(d.dayTimes.fajr), dayLength: d.dayLength,
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null'),
+      storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
+    };
+    d.tab = 'five'; await tick(120);
+    d.setLanguage('ur'); await tick(140);    out.ur = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method,
+      locName: d.location.name, locTz: d.location.timezone,
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir,
+      title: document.title, brandTagline: norm(document.querySelector('.brand-tagline').textContent),
+      tabs: [...document.querySelectorAll('[role=tab]')].map(x => norm(x.textContent)),
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null')
+    };
+    d.settings.onboarded = true;
+    d.setMethod('Custom');
+    d.setHour12(false);
+    out.beforeReset = { lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized, hour12: d.settings.hour12, onboarded: d.settings.onboarded };
+    d.resetPreferences(); await tick(140);
+    out.reset = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      hour12: d.settings.hour12, onboarded: d.settings.onboarded, locName: d.location.name, locTz: d.location.timezone,
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null')
+    };
+    return out;
+  })()`);
+  check('language list has 30 languages: English first, Bengali second, 4 RTL (ar, fa, ps, ur)', i18n.languages.length === 30 && i18n.firstTwo[0] === 'en' && i18n.firstTwo[1] === 'bn' && i18n.rtlCodes.sort().join(',') === 'ar,fa,ps,ur' && i18n.languages.every(l => l.native && l.code), { count: i18n.languages.length, firstTwo: i18n.firstTwo, rtl: i18n.rtlCodes });
+  check('country selector covers 197 countries plus Auto (198 options); language select has 30', i18n.countries === 197 && ['BD', 'SA', 'XK', 'PS', 'TW', 'VA', 'EH'].every(c => i18n.countryCodes.includes(c)) && i18n.bd.countryOptions === 198 && i18n.bd.langOptions === 30, { count: i18n.countries, bdOpts: { country: i18n.bd.countryOptions, lang: i18n.bd.langOptions } });
+  const bd = i18n.bd;
+  check('selecting Bangladesh applies bn, Dhaka, Asia/Dhaka, Karachi default and persists', bd.lang === 'bn' && bd.countryCode === 'BD' && bd.method === 'Karachi' && bd.methodCustomized === false && bd.loc.name === 'Dhaka' && bd.loc.country === 'Bangladesh' && bd.loc.timezone === 'Asia/Dhaka' && bd.loc.source === 'country' && bd.stored && bd.stored.lang === 'bn' && bd.stored.countryCode === 'BD' && bd.stored.method === 'Karachi' && bd.stored.methodCustomized === false && bd.storedLoc && bd.storedLoc.name === 'Dhaka' && bd.storedLoc.source === 'country', bd);
+  check('Bengali UI: html lang/title/tabs/headings localized; method name stays English, note localized', bd.htmlLang === 'bn' && bd.htmlDir === 'ltr' && bd.computedDir === 'ltr' && bd.title === 'সালাহ টাইমস — নামাজের সময়, কিবলা এবং প্রতিটি গণনা পদ্ধতি' && bd.brandTagline === 'নামাজ ও কিবলা' && bd.tabs.join('|') === '5 নামাজ|অন্যান্য|30 দিন' && bd.qibla === 'কিবলার দিক' && bd.sun === 'সূর্য ও দিনের আলো' && bd.prayer === 'নামাজের সময়' && bd.methodLabel === i18n.en.methodLabel && bd.methodRegion === i18n.en.methodRegion && bd.methodNote !== i18n.en.methodNote && /[\u0980-\u09FF]/.test(bd.methodNote) && bd.heroName === bd.domHeroName && /[\u0980-\u09FF]/.test(bd.domHeroName), { title: bd.title, tabs: bd.tabs, methodLabel: bd.methodLabel, note: bd.methodNote });
+  check('Bengali Other times, references, hero/next labels and 30-day rows are localized', bd.extras.length === 4 && bd.extras.every(x => /[\u0980-\u09FF]/.test(x)) && Object.keys(bd.otherByKey).join(',') === 'imsak,sunrise,duha,night,witr,tahajjud' && Object.values(bd.otherByKey).every(x => /[\u0980-\u09FF]/.test(x.name) && x.start && x.end && x.start !== '—' && x.end !== '—' && /[\u0980-\u09FF]/.test(x.startRef) && /[\u0980-\u09FF]/.test(x.endRef)) && bd.today && /[\u0980-\u09FF]/.test(bd.today.day) && /[\u0980-\u09FF]/.test(bd.today.weekday) && (/ – /.test(bd.today.ranges.fajr) && / – /.test(bd.today.ranges.isha)), { other: bd.otherByKey, today: bd.today });
+  check('Bengali Intl dates/clock use Latin digits and localize Gregorian/Hijri dates', bd.gregorian !== i18n.en.gregorian && bd.hijri !== i18n.en.hijri && /[\u0980-\u09FF]/.test(bd.gregorian) && /[\u0980-\u09FF]/.test(bd.hijri) && [bd.clock, bd.gregorian, bd.hijri].every(s => /[0-9]/.test(s) && !/[\u09E6-\u09EF]/.test(s)), { clock: bd.clock, greg: bd.gregorian, hijri: bd.hijri });
+  const sa = i18n.sa;
+  check('selecting Saudi Arabia applies ar, Riyadh, Asia/Riyadh, UmmAlQura, RTL and persists', sa.lang === 'ar' && sa.countryCode === 'SA' && sa.method === 'UmmAlQura' && sa.methodCustomized === false && sa.loc.name === 'Riyadh' && sa.loc.country === 'Saudi Arabia' && sa.loc.timezone === 'Asia/Riyadh' && sa.loc.source === 'country' && sa.htmlLang === 'ar' && sa.htmlDir === 'rtl' && sa.computedDir === 'rtl' && sa.bodyDir === 'rtl' && /[\u0600-\u06FF]/.test(sa.title) && /[\u0600-\u06FF]/.test(sa.brandTagline) && sa.stored.lang === 'ar' && sa.stored.countryCode === 'SA' && sa.stored.method === 'UmmAlQura' && sa.storedLoc.name === 'Riyadh' && sa.storedLoc.source === 'country', { lang: sa.lang, loc: sa.loc, dir: sa.htmlDir, stored: sa.stored });
+  check('Arabic UI localizes tabs/headings/note, keeps method name English and uses ASCII digits', sa.tabs.length === 3 && sa.tabs.every(t => /[\u0600-\u06FF]/.test(t)) && sa.tabs.join('|') !== i18n.en.tabs.join('|') && sa.qibla !== i18n.en.qibla && /[\u0600-\u06FF]/.test(sa.qibla) && sa.methodLabel === 'Umm al-Qura, Makkah' && sa.methodRegion === 'Saudi Arabia' && /[\u0600-\u06FF]/.test(sa.methodNote) && sa.gregorian !== i18n.en.gregorian && sa.hijri !== i18n.en.hijri && [sa.clock, sa.gregorian, sa.hijri, sa.timeSample].every(s => /[0-9]/.test(s) && !/[\u0660-\u0669\u06F0-\u06F9]/.test(s)), { tabs: sa.tabs, qibla: sa.qibla, method: [sa.methodLabel, sa.methodRegion], clock: sa.clock, sample: sa.timeSample });
+  check('RTL mirrors select chevron', sa.selectDir === 'rtl' && sa.selectBgPos !== bd.selectBgPos, { ltrBg: bd.selectBgPos, rtlBg: sa.selectBgPos });
+  const ur = i18n.ur;
+  check('switching only language to Urdu keeps country/location/method and stays RTL', ur.lang === 'ur' && ur.countryCode === 'SA' && ur.method === 'UmmAlQura' && ur.locName === 'Riyadh' && ur.locTz === 'Asia/Riyadh' && ur.htmlLang === 'ur' && ur.htmlDir === 'rtl' && /[\u0600-\u06FF]/.test(ur.title) && ur.title !== sa.title && ur.brandTagline !== sa.brandTagline && ur.stored.lang === 'ur' && ur.stored.countryCode === 'SA' && ur.stored.method === 'UmmAlQura', ur);
+  const rs = i18n.reset;
+  check('resetPreferences preserves language, countryCode and onboarded; restores country default + time format', i18n.beforeReset.lang === 'ur' && i18n.beforeReset.countryCode === 'SA' && i18n.beforeReset.onboarded === true && i18n.beforeReset.method === 'Custom' && i18n.beforeReset.methodCustomized === true && rs.lang === 'ur' && rs.countryCode === 'SA' && rs.onboarded === true && rs.method === 'UmmAlQura' && rs.methodCustomized === false && rs.hour12 === true && rs.locName === 'Riyadh' && rs.locTz === 'Asia/Riyadh' && rs.htmlLang === 'ur' && rs.htmlDir === 'rtl' && rs.title === ur.title && rs.title !== i18n.en.title && rs.stored.lang === 'ur' && rs.stored.countryCode === 'SA' && rs.stored.onboarded === true && rs.stored.method === 'UmmAlQura' && rs.stored.methodCustomized === false, rs);
+
+  /* RTL mobile layout check (390px): drawer slides in from the left, mirrored select, sticky date column on the right */
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await sleep(350);
+  const rtlMobile = await page.evaluate(`(async () => {
+    const d = ${D};
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    d.settingsOpen = true;
+    await wait(750);
+    const drawer = document.querySelector('.drawer');
+    const dr = drawer.getBoundingClientRect();
+    const closeBtn = drawer.querySelector('.border-b button') || drawer.querySelector('.icon-btn');
+    const cr = closeBtn.getBoundingClientRect();
+    const selEl = document.querySelector('#country-select');
+    const sel = getComputedStyle(selEl);
+    const selRect = selEl.getBoundingClientRect();
+    const title = drawer.querySelector('.border-b h2');
+    d.tab = '30days'; await wait(220);
+    const td = document.querySelector('table.times-days tbody td');
+    const st = getComputedStyle(td);
+    const out = {
+      dir: document.documentElement.dir, lang: d.settings.lang, vw: window.innerWidth, vh: window.innerHeight,
+      drawer: { left: Math.round(dr.left), right: Math.round(dr.right), width: Math.round(dr.width) },
+      close: { left: Math.round(cr.left), right: Math.round(cr.right), top: Math.round(cr.top), bottom: Math.round(cr.bottom) },
+      title: title.textContent.trim(), titleMatches: title.textContent.trim() === d.t('calcPrefs'),
+      select: { dir: sel.direction, bgPos: sel.backgroundPosition, padL: sel.paddingLeft, padR: sel.paddingRight, left: Math.round(selRect.left), right: Math.round(selRect.right) },
+      sticky: { position: st.position, left: st.left, right: st.right, textAlign: st.textAlign },
+      pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      modalOpen: document.documentElement.classList.contains('modal-open'),
+      headerOverflow: drawer.querySelector('.border-b').scrollWidth > drawer.querySelector('.border-b').clientWidth + 1
+    };
+    d.tab = 'five';
+    d.settingsOpen = false;
+    await wait(500);
+    return out;
+  })()`);
+  await page.send('Emulation.clearDeviceMetricsOverride');
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await sleep(250);
+  check('RTL mobile (390px): drawer slides from the left full-width with close button on left and localized title', rtlMobile.dir === 'rtl' && rtlMobile.drawer.left === 0 && rtlMobile.drawer.right === 390 && rtlMobile.drawer.width === 390 && rtlMobile.close.left >= 0 && rtlMobile.close.right <= 150 && rtlMobile.titleMatches && /[\u0600-\u06FF]/.test(rtlMobile.title) && rtlMobile.headerOverflow === false && rtlMobile.modalOpen === true, rtlMobile);
+  check('RTL mobile (390px): select icon/padding mirrored and sticky 30-day date column pinned right', rtlMobile.select.dir === 'rtl' && rtlMobile.select.bgPos !== bd.selectBgPos && rtlMobile.select.padL === '32px' && rtlMobile.select.padR === '12px' && rtlMobile.select.left >= 0 && rtlMobile.select.right <= 390 && rtlMobile.sticky.position === 'sticky' && rtlMobile.sticky.left === 'auto' && rtlMobile.sticky.right === '0px' && rtlMobile.sticky.textAlign === 'start' && rtlMobile.pageOverflow === false, rtlMobile);
+  await page.evaluate(`(async () => {
+    const d = ${D};
+    d.tab = 'five'; d.settingsOpen = false;
+    d.setLanguage('en');
+    d.settings.onboarded = false;
+    d.persistSettings();
+    await new Promise(r => setTimeout(r, 150));
+  })()`);
+
   console.log('\n== Runtime errors (page 1) ==');
   console.log(page.errors.length ? page.errors.join('\n') : '  none');
   if (page.errors.length) failures += page.errors.length;

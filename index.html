@@ -7,6 +7,7 @@
 <meta name="description" content="Accurate daily Islamic prayer times for your location, calculated with all 24 methods, live countdown, Qibla compass, high-latitude rules and a monthly timetable.">
 <meta name="theme-color" content="#04100d">
 <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/css/fonts.css">
 <script src="assets/js/tailwindcss-3.4.17.js"></script>
 <script>
@@ -18,8 +19,8 @@
           mint: { 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981' }
         },
         fontFamily: {
-          sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-          arabic: ['Amiri', 'serif']
+          sans: ['Noto Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          arabic: ['Noto Naskh Arabic', 'Noto Sans Arabic', 'serif']
         }
       }
     }
@@ -29,7 +30,10 @@
   :root { color-scheme: dark; --bg: #04100d; --panel: #071713; }
   * { -webkit-tap-highlight-color: transparent; }
   html, body { background: var(--bg); }
-  body { font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif; color: #eef5f1; }
+  body {
+    font-family: 'Noto Sans', ui-sans-serif, system-ui, sans-serif; color: #eef5f1;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
+  }
   [x-cloak] { display: none !important; }
   ::selection { background: rgba(232, 195, 122, .25); color: #fff; }
 
@@ -79,9 +83,13 @@
   }
   .icon-btn:hover { background: rgba(255, 255, 255, .08); color: #fff; border-color: rgba(255, 255, 255, .16); }
   .icon-btn:focus-visible, .location-chip:focus-visible, .btn-gold:focus-visible, .btn-ghost:focus-visible,
-  .icon-btn-sm:focus-visible, .seg-btn:focus-visible, .input:focus-visible, .switch:focus-visible {
+  .icon-btn-sm:focus-visible, .seg-btn:focus-visible, .input:focus-visible, .switch:focus-visible,
+  .tab-btn:focus-visible, .result-btn:focus-visible, .radio-row:focus-visible, aside:focus-visible,
+  button:focus-visible, a:focus-visible {
     outline: 2px solid rgba(232, 195, 122, .7); outline-offset: 2px;
   }
+  #next-prayer-heading, h2 { text-wrap: balance; }
+  section[id], div[id] { scroll-margin-top: 5.25rem; }
   .icon-btn svg, .icon-btn-sm svg { height: 1.1rem; width: 1.1rem; }
   .icon-btn:disabled { opacity: .5; cursor: not-allowed; }
 
@@ -99,7 +107,7 @@
   @keyframes ping { 75%, 100% { transform: scale(1.9); opacity: 0; } }
 
   .prayer-card {
-    position: relative; overflow: hidden; padding: 1rem; border-radius: 1rem;
+    position: relative; overflow: hidden; padding: .85rem; border-radius: .9rem;
     border: 1px solid rgba(255, 255, 255, .075);
     background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
     transition: transform .25s ease, border-color .25s ease, background .25s ease, opacity .25s ease;
@@ -111,12 +119,39 @@
     background: linear-gradient(165deg, rgba(232, 195, 122, .16), rgba(16, 185, 129, .05) 55%, rgba(255, 255, 255, .02));
     box-shadow: 0 0 0 1px rgba(232, 195, 122, .18), 0 24px 60px -34px rgba(232, 195, 122, .45);
   }
+  .prayer-card.is-current::after, .prayer-card.is-next::after {
+    content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; pointer-events: none;
+  }
+  .prayer-card.is-current::after { background: linear-gradient(90deg, transparent, rgba(52, 211, 153, .65), transparent); }
+  .prayer-card.is-next::after { background: linear-gradient(90deg, transparent, rgba(232, 195, 122, .8), transparent); }
   .prayer-card.is-past { opacity: .84; }
   .prayer-card.is-past:hover { opacity: 1; }
   .prayer-card.is-current {
     border-color: rgba(52, 211, 153, .32);
     background: linear-gradient(165deg, rgba(16, 185, 129, .12), rgba(255, 255, 255, .02));
   }
+
+  /* Compact secondary highlight for the next obligatory prayer. */
+  .next-panel {
+    padding: .85rem 1rem; border-radius: .9rem;
+    border: 1px solid rgba(232, 195, 122, .32);
+    background: linear-gradient(160deg, rgba(232, 195, 122, .13), rgba(16, 185, 129, .045) 58%, rgba(255, 255, 255, .015));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 18px 40px -30px rgba(232, 195, 122, .55);
+  }
+
+  /* All five prayer starts at a glance (current = emerald, next = gold). */
+  .today-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; }
+  .today-chip {
+    min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .1rem;
+    padding: .38rem .12rem; border-radius: .55rem; border: 1px solid transparent;
+    color: rgba(238, 245, 241, .48); transition: border-color .2s ease, background .2s ease, color .2s ease;
+  }
+  .today-chip-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .58rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .today-chip-time { font-size: .72rem; font-weight: 500; color: rgba(238, 245, 241, .8); white-space: nowrap; }
+  .today-chip.is-current { border-color: rgba(52, 211, 153, .3); background: rgba(16, 185, 129, .12); color: #a7f3d0; }
+  .today-chip.is-current .today-chip-time { color: #a7f3d0; }
+  .today-chip.is-next { border-color: rgba(232, 195, 122, .36); background: rgba(232, 195, 122, .1); color: #f7e7c2; }
+  .today-chip.is-next .today-chip-time { color: #f7e7c2; }
 
   .icon-tile {
     display: grid; place-items: center; height: 2.2rem; width: 2.2rem; border-radius: .7rem; flex: none;
@@ -138,40 +173,44 @@
   }
 
   .prayer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
-  .prayer-name-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem .5rem; margin-top: .9rem; }
-  .prayer-name { font-size: .95rem; font-weight: 600; letter-spacing: .01em; color: rgba(238, 245, 241, .92); }
-  .prayer-arabic { font-size: .95rem; line-height: 1.5; color: rgba(238, 245, 241, .38); }
-  .window-rows { margin-top: .7rem; display: grid; gap: .4rem; }
+  .prayer-name-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem .5rem; margin-top: .55rem; }
+  .prayer-name { font-size: .92rem; font-weight: 600; letter-spacing: .01em; color: rgba(238, 245, 241, .92); }
+  .prayer-arabic { font-size: .9rem; line-height: 1.5; color: rgba(238, 245, 241, .38); }
+  .window-rows { margin-top: .5rem; display: grid; gap: .32rem; }
   .window-row {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .5rem;
-    padding: .46rem .6rem; border-radius: .65rem;
+    padding: .38rem .5rem; border-radius: .55rem;
     border: 1px solid rgba(255, 255, 255, .055); background: rgba(0, 0, 0, .16);
   }
-  .window-label { font-size: .6rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: rgba(238, 245, 241, .34); }
-  .window-time { margin-left: auto; font-size: .96rem; font-weight: 500; letter-spacing: -.015em; color: rgba(238, 245, 241, .9); white-space: nowrap; }
-  .window-ref { margin-top: .45rem; font-size: .66rem; line-height: 1.45; color: rgba(238, 245, 241, .32); }
+  .window-label { font-size: .58rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: rgba(238, 245, 241, .34); }
+  .window-time { margin-inline-start: auto; font-size: .9rem; font-weight: 500; letter-spacing: -.015em; color: rgba(238, 245, 241, .9); white-space: nowrap; }
+  .window-ref { margin-top: .35rem; font-size: .62rem; line-height: 1.45; color: rgba(238, 245, 241, .32); }
   .prayer-card.is-next .prayer-name, .prayer-card.is-next .window-time,
   .extra-card.is-next .prayer-name, .extra-card.is-next .window-time { color: #f7e7c2; }
   .prayer-card.is-current .prayer-name, .prayer-card.is-current .window-time,
   .extra-card.is-current .prayer-name, .extra-card.is-current .window-time { color: #a7f3d0; }
 
-  .five-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .five-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
   @media (min-width: 480px) { .five-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 768px) { .five-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (min-width: 1200px) { .five-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .65rem; } }
+  @media (min-width: 1200px) { .five-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .55rem; } }
 
   .tab-btn {
-    padding: .38rem .8rem; border-radius: .5rem; font-size: .72rem; font-weight: 500;
-    color: rgba(238, 245, 241, .45); transition: .18s ease; white-space: nowrap;
+    padding: .4rem .85rem; border-radius: .55rem; font-size: .72rem; font-weight: 500;
+    color: rgba(238, 245, 241, .48); transition: color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; white-space: nowrap;
   }
-  .tab-btn:hover { color: #fff; }
-  .tab-btn.is-active { background: rgba(232, 195, 122, .14); color: #f7e7c2; box-shadow: inset 0 0 0 1px rgba(232, 195, 122, .22); }
+  .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, .045); }
+  .tab-btn:active { transform: translateY(1px); }
+  .tab-btn.is-active {
+    background: linear-gradient(180deg, rgba(232, 195, 122, .2), rgba(232, 195, 122, .1));
+    color: #f7e7c2; box-shadow: inset 0 0 0 1px rgba(232, 195, 122, .3), 0 6px 16px -12px rgba(232, 195, 122, .8);
+  }
 
-  .other-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .other-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
   @media (min-width: 640px) { .other-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 1024px) { .other-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .extra-card {
-    display: flex; flex-direction: column; gap: .7rem; padding: .9rem 1rem; border-radius: 1rem;
+    display: flex; flex-direction: column; gap: .55rem; padding: .8rem .85rem; border-radius: .9rem;
     border: 1px solid rgba(255, 255, 255, .07);
     background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .012));
     transition: border-color .25s ease, background .25s ease;
@@ -363,6 +402,50 @@
   details > summary::-webkit-details-marker { display: none; }
   details[open] .chev { transform: rotate(180deg); }
 
+  /* ---------- RTL (Arabic, Urdu, Persian, Pashto) ---------- */
+  html[lang="ar"] body, html[lang="fa"] body, html[lang="ps"] body { font-family: 'Noto Sans Arabic', 'Noto Sans', ui-sans-serif, system-ui, sans-serif; }
+  html[lang="ur"] body { font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif; }
+  html[lang="bn"] body { font-family: 'Noto Sans Bengali', 'Noto Sans', ui-sans-serif, system-ui, sans-serif; }
+  html[lang="hi"] body { font-family: 'Noto Sans Devanagari', 'Noto Sans', ui-sans-serif, system-ui, sans-serif; }
+  html[lang="th"] body { font-family: 'Noto Sans Thai', 'Noto Sans', ui-sans-serif, system-ui, sans-serif; }
+  html[lang="zh"] body, html[lang="ja"] body, html[lang="ko"] body { font-family: 'Noto Sans', 'Microsoft YaHei', 'Hiragino Sans', 'Malgun Gothic', ui-sans-serif, system-ui, sans-serif; }
+  html[lang="ar"] *, html[lang="fa"] *, html[lang="ps"] *, html[lang="ur"] * { letter-spacing: normal !important; }
+  html[dir="rtl"] select.input {
+    background-position: left .7rem center;
+    padding-right: .75rem; padding-left: 2rem;
+  }
+  html[dir="rtl"] .radio-row, html[dir="rtl"] .result-btn { text-align: right; }
+  html[dir="rtl"] .drawer {
+    left: 0; right: auto;
+    border-left: 0; border-right: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 30px 0 80px -30px rgba(0, 0, 0, .9);
+  }
+  html[dir="rtl"] .drawer.translate-x-full { transform: translateX(-100%); }
+  html[dir="rtl"] .drawer.-translate-x-full { transform: translateX(100%); }
+  html[dir="rtl"] .switch span { left: auto; right: 3px; }
+  html[dir="rtl"] .switch.is-on span { transform: translateX(-1.25rem); }
+  html[dir="rtl"] .ml-auto { margin-left: 0; margin-right: auto; }
+  html[dir="rtl"] .mr-auto { margin-right: 0; margin-left: auto; }
+  html[dir="rtl"] .ml-1 { margin-left: 0; margin-right: .25rem; }
+  html[dir="rtl"] .ml-2 { margin-left: 0; margin-right: .5rem; }
+  html[dir="rtl"] .left-3 { left: auto; right: .75rem; }
+  html[dir="rtl"] .right-3 { right: auto; left: .75rem; }
+  html[dir="rtl"] .\!pl-9 { padding-left: .75rem !important; padding-right: 2.25rem !important; }
+  html[dir="rtl"] .\!pr-9 { padding-right: .75rem !important; padding-left: 2.25rem !important; }
+  html[dir="rtl"] .text-left { text-align: right; }
+  html[dir="rtl"] .text-right { text-align: left; }
+  html[dir="rtl"] table.times tbody tr.is-today td:first-child { box-shadow: inset -2px 0 0 #e8c37a; }
+  @media (min-width: 640px) { html[dir="rtl"] .sm\:text-right { text-align: left; } }
+  @media (max-width: 1023px) {
+    html[dir="rtl"] table.times-days th:first-child, html[dir="rtl"] table.times-days td:first-child {
+      left: auto; right: 0;
+      box-shadow: -1px 0 0 rgba(255, 255, 255, .06);
+    }
+    html[dir="rtl"] table.times-days tbody tr.is-today td:first-child {
+      box-shadow: inset -2px 0 0 #e8c37a, -1px 0 0 rgba(255, 255, 255, .06);
+    }
+  }
+
   /* ---------- mobile & touch refinements ---------- */
   html.modal-open, html.modal-open body { overflow: hidden; }
   .brand-text { display: none; }
@@ -418,18 +501,20 @@
   }
 
   @media (max-width: 380px) {
-    .prayer-card { padding: .82rem; }
-    .extra-card { padding: .8rem .82rem; }
+    .prayer-card { padding: .72rem; }
+    .extra-card { padding: .72rem .75rem; }
     .extra-card .icon-tile { height: 1.95rem; width: 1.95rem; }
-    .window-row { padding: .42rem .5rem; }
-    .time-box { padding: .45rem .5rem; }
+    .window-row { padding: .34rem .45rem; }
+    .time-box { padding: .42rem .48rem; }
+    .today-chip-name { font-size: .52rem; }
+    .today-chip-time { font-size: .66rem; }
     .compass { height: 6.75rem; width: 6.75rem; }
     .compass-center { height: 2.75rem; width: 2.75rem; font-size: .62rem; }
   }
   @media (min-width: 1200px) {
     /* five window cards across: keep 'Starts / Ends' rows compact and on one line each */
-    .five-grid .window-row { padding: .44rem .5rem; gap: .1rem .35rem; }
-    .five-grid .window-time { font-size: .9rem; }
+    .five-grid .window-row { padding: .36rem .45rem; gap: .1rem .35rem; }
+    .five-grid .window-time { font-size: .88rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -440,12 +525,12 @@
 <body class="min-h-screen antialiased">
 <div class="arabesque"></div>
 
-<div x-data="prayerApp()" @keydown.escape.window="settingsOpen = false; locationOpen = false" x-effect="document.documentElement.classList.toggle('modal-open', settingsOpen || locationOpen)" class="relative z-10 flex min-h-screen flex-col">
+<div x-data="prayerApp()" @keydown.escape.window="settingsOpen = false; locationOpen = false" x-effect="document.documentElement.classList.toggle('modal-open', settingsOpen || locationOpen || onboardOpen)" class="relative z-10 flex min-h-screen flex-col">
 
   <!-- ============================= HEADER ============================= -->
   <header class="sticky top-0 z-40 border-b border-white/[.055] bg-[#04100d]/85 backdrop-blur-xl">
     <div class="mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-6">
-      <a href="#" class="flex shrink-0 items-center gap-2.5 sm:gap-3" aria-label="Salah Times home">
+      <a href="#" class="flex shrink-0 items-center gap-2.5 sm:gap-3" :aria-label="t('homeAria')">
         <span class="logo-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/>
@@ -454,21 +539,21 @@
         </span>
         <span class="brand-text leading-tight">
           <span class="block text-[15px] font-semibold tracking-wide text-white">Salah Times</span>
-          <span class="brand-tagline text-[10px] uppercase tracking-[0.24em] text-emerald-200/45">Prayer &amp; Qibla</span>
+          <span class="brand-tagline text-[10px] uppercase tracking-[0.24em] text-emerald-200/45" x-text="t('brandTagline')"></span>
         </span>
       </a>
       <div class="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2">
-        <button type="button" class="location-chip" @click="openLocation()" aria-label="Change location">
+        <button type="button" class="location-chip" @click="openLocation()" :aria-label="t('changeLocation')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
           <span class="min-w-0 truncate font-medium" x-text="location.name"></span>
           <span class="hidden truncate text-white/35 sm:inline" x-text="location.country"></span>
-          <span x-show="approximate" class="shrink-0 rounded-full bg-gold-400/15 px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-gold-300/80">approx</span>
+          <span x-show="approximate" class="shrink-0 rounded-full bg-gold-400/15 px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-gold-300/80" x-text="t('approx')"></span>
         </button>
-        <button type="button" class="icon-btn shrink-0" @click="locateMe()" :disabled="locating" :title="'Use my precise location'" aria-label="Use my precise location">
+        <button type="button" class="icon-btn shrink-0" @click="locateMe()" :disabled="locating" :title="t('usePreciseLocation')" :aria-label="t('usePreciseLocation')">
           <span x-show="!locating" x-html="icon('locate')"></span>
           <span x-show="locating" class="spinner"></span>
         </button>
-        <button type="button" class="icon-btn shrink-0" @click="settingsOpen = true" title="Settings" aria-label="Open settings">
+        <button type="button" class="icon-btn shrink-0" @click="settingsOpen = true" :title="t('settingsTitle')" :aria-label="t('openSettings')">
           <span x-html="icon('gear')"></span>
         </button>
       </div>
@@ -480,169 +565,143 @@
     <div x-show="notice" x-cloak x-transition class="mt-4 flex items-start gap-3 rounded-xl border border-gold-400/20 bg-gold-400/[.06] px-4 py-3 text-[13px] text-gold-200/90">
       <svg class="mt-0.5 h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
       <p class="flex-1" x-text="notice"></p>
-      <button type="button" class="text-gold-200/50 hover:text-gold-200" @click="notice = ''" aria-label="Dismiss notice">✕</button>
+      <button type="button" class="text-gold-200/50 hover:text-gold-200" @click="notice = ''" :aria-label="t('dismissNotice')">✕</button>
     </div>
     <div x-show="error" x-cloak x-transition class="mt-4 flex items-start gap-3 rounded-xl border border-red-400/25 bg-red-400/[.07] px-4 py-3 text-[13px] text-red-200/90">
       <svg class="mt-0.5 h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
       <p class="flex-1" x-text="error"></p>
-      <button type="button" class="text-red-200/50 hover:text-red-200" @click="error = ''" aria-label="Dismiss error">✕</button>
+      <button type="button" class="text-red-200/50 hover:text-red-200" @click="error = ''" :aria-label="t('dismissError')">✕</button>
     </div>
     <div x-show="storageWarning" x-cloak x-transition class="mt-4 flex items-start gap-3 rounded-xl border border-gold-400/20 bg-gold-400/[.06] px-4 py-3 text-[13px] text-gold-200/90">
       <svg class="mt-0.5 h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 8v5M12 16h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-      <p class="flex-1">Your browser is blocking local storage for this page, so custom preferences and your saved location can&rsquo;t be remembered after you close it. Allow site data (or leave private browsing) to keep them between visits.</p>
-      <button type="button" class="text-gold-200/50 hover:text-gold-200" @click="storageWarning = false" aria-label="Dismiss storage warning">✕</button>
+      <p class="flex-1" x-text="t('storageWarning')"></p>
+      <button type="button" class="text-gold-200/50 hover:text-gold-200" @click="storageWarning = false" :aria-label="t('dismissStorageWarning')">✕</button>
     </div>
   </div>
 
   <!-- ============================= MAIN ============================= -->
-  <main class="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 pb-14 pt-4 sm:px-6">
 
-    <!-- HERO -->
-    <div class="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
-      <section class="hero card relative overflow-hidden p-5 sm:p-8" aria-labelledby="next-prayer-heading">
-        <div class="pointer-events-none absolute -right-20 -top-24 h-80 w-80 text-gold-400/[.09]" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/></svg>
-        </div>
-        <div class="pointer-events-none absolute right-14 top-24 h-1 w-1 rounded-full bg-gold-200/60 shadow-[0_0_12px_2px_rgba(232,195,122,.5)]"></div>
-        <div class="pointer-events-none absolute right-28 top-12 h-1 w-1 rounded-full bg-gold-200/40"></div>
-        <div class="pointer-events-none absolute right-8 top-40 h-1.5 w-1.5 rounded-full bg-gold-200/30"></div>
-
-        <div class="relative">
-          <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[.06] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-emerald-200/80">
-              <span class="live-dot"></span>
-              <span x-text="currentPrayer ? t('currentPrayer') : t('nextPrayer')"></span>
-            </span>
-            <div class="ml-auto text-right">
-              <p class="text-[9px] font-medium uppercase tracking-[0.18em] text-white/35" x-text="t('currentTime')"></p>
-              <p class="mono mt-0.5 text-base text-white/90" x-text="clock"></p>
-              <p class="text-[10px] text-white/35" x-text="timezoneLabel"></p>
-            </div>
-          </div>
-
-          <div class="mt-6 flex flex-wrap items-end gap-x-4 gap-y-1">
-            <h1 id="next-prayer-heading" class="text-5xl font-semibold tracking-tight sm:text-6xl">
-              <span class="text-gold-gradient" x-text="currentPrayer ? currentPrayer.name : nextPrayer.name"></span>
-            </h1>
-            <span class="mb-1 font-arabic text-3xl leading-none text-white/30" x-text="currentPrayer ? currentPrayer.arabic : nextPrayer.arabic"></span>
-          </div>
-
-          <p x-show="currentPrayer" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/50">
-            <span class="text-white/40" x-text="t('starts')"></span>
-            <span class="mono text-base font-semibold text-white/90" x-text="currentPrayer && currentPrayer.startTime"></span>
-            <span class="text-white/20">·</span>
-            <span class="text-white/40" x-text="t('ends')"></span>
-            <span class="mono text-base font-semibold text-white/90" x-text="currentPrayer && currentPrayer.endTime"></span>
-            <span class="text-xs text-white/40" x-text="currentPrayer ? '(' + currentPrayer.endName + ')' : ''"></span>
-          </p>
-          <p x-show="!currentPrayer" x-cloak class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/50">
-            <span x-text="nextPrayer.tomorrow ? t('heroBegins', { day: t('dayTomorrow'), time: nextPrayer.time }) : t('heroBegins', { day: t('dayToday'), time: nextPrayer.time })"></span>
-          </p>
-
-          <div class="mt-6 rounded-2xl border border-white/[.07] bg-black/[.18] p-4 sm:p-5">
-            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <p class="text-[10px] font-medium uppercase tracking-[0.2em] text-emerald-200/60" x-text="currentPrayer ? t('timeRemainingIn', { name: currentPrayer.name }) : t('timeUntilPrayer', { name: nextPrayer.name })"></p>
-              <p class="ml-auto text-[11px] text-white/40" x-text="t('elapsedPct', { pct: Math.round(heroProgress) })"></p>
-            </div>
-            <p class="mono mt-1 text-4xl font-light text-white sm:text-5xl" x-text="heroCountdown"></p>
-
-            <div class="mt-4 h-2 overflow-hidden rounded-full bg-white/[.07]" role="progressbar" :aria-valuenow="Math.round(heroProgress)" aria-valuemin="0" aria-valuemax="100" :aria-label="currentPrayer ? t('heroProgressAria', { name: currentPrayer.name }) : t('heroWaitingProgressAria', { name: nextPrayer.name })">
-              <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-gold-400 transition-[width] duration-1000 ease-linear" :style="'width:' + heroProgress + '%'"></div>
-            </div>
-            <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10.5px] text-white/40">
-              <span>
-                <span class="font-medium text-white/65" x-text="currentPrayer ? currentPrayer.name : previousPrayer.name"></span><span x-show="!currentPrayer && previousPrayer.yesterday" class="text-white/30" x-text="' (' + t('dayYesterday') + ')'"></span>
-                <span class="mono ml-1 text-white/50" x-text="currentPrayer ? currentPrayer.startTime : previousPrayer.time"></span>
-              </span>
-              <span>
-                <span class="font-medium text-white/65" x-text="currentPrayer ? currentPrayer.endName : nextPrayer.name"></span><span x-show="!currentPrayer && nextPrayer.tomorrow" class="text-white/30" x-text="' (' + t('dayTomorrow') + ')'"></span>
-                <span class="mono ml-1 text-white/50" x-text="currentPrayer ? currentPrayer.endTime : nextPrayer.time"></span>
-              </span>
-            </div>
-          </div>
-
-          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[.06] pt-4 text-[11px] text-white/40">
-            <span class="inline-flex items-center gap-1.5">
-              <svg class="h-3.5 w-3.5 text-emerald-300/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
-              <span x-text="gregorian"></span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <svg class="h-3.5 w-3.5 text-gold-300/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/></svg>
-              <span x-text="hijri"></span>
-            </span>
-            <span x-show="isRamadan" class="inline-flex items-center gap-1 rounded-full border border-gold-400/25 bg-gold-400/10 px-2 py-0.5 text-[10px] text-gold-200/90">✦ Ramadan Mubarak</span>
-          </div>
-        </div>
-      </section>
-
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        <section class="card p-5 sm:p-6" aria-labelledby="qibla-heading">
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="qibla-heading" class="text-sm font-medium text-white/80">Qibla direction</h2>
-            <span class="text-[9px] uppercase tracking-[0.16em] text-white/25">true north</span>
-          </div>
-          <div class="mt-3 flex items-center gap-4">
-            <div class="compass" aria-hidden="true">
-              <div class="compass-face"></div>
-              <div class="compass-ticks"></div>
-              <div class="compass-dial" :style="dialStyle">
-                <span class="compass-label n" style="top:9%;left:50%;transform:translate(-50%,-50%)" :style="labelStyle">N</span>
-                <span class="compass-label" style="top:50%;left:91%;transform:translate(-50%,-50%)" :style="labelStyle">E</span>
-                <span class="compass-label" style="top:91%;left:50%;transform:translate(-50%,-50%)" :style="labelStyle">S</span>
-                <span class="compass-label" style="top:50%;left:9%;transform:translate(-50%,-50%)" :style="labelStyle">W</span>
-              </div>
-              <div class="compass-needle" :style="needleStyle">
-                <div class="needle-bar"></div>
-                <div class="needle-tip"></div>
-              </div>
-              <div class="compass-center"><span x-text="qiblaLabel"></span></div>
-            </div>
-            <div class="min-w-0">
-              <p class="text-2xl font-semibold tracking-tight text-white"><span x-text="qiblaText"></span><span class="ml-1 text-sm font-normal text-white/35" x-text="qiblaCardinal"></span></p>
-              <p class="mt-1 text-[11px] leading-relaxed text-white/40">Hold the device flat. The gold needle points toward the Kaaba.</p>
-              <button type="button" x-show="compassSupported" class="btn-ghost mt-2 !px-2.5 !py-1.5 !text-[11px]" @click="enableCompass()" :disabled="compassEnabled">
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>
-                <span x-text="compassEnabled ? t('compassOn') : t('enableCompass')"></span>
-              </button>
-              <p x-show="compassEnabled" class="mt-1.5 text-[10px] text-emerald-300/70">Heading <span class="mono" x-text="Math.round(heading) + '°'"></span></p>
-            </div>
-          </div>
-        </section>
-
-        <section class="card p-5 sm:p-6" aria-labelledby="sun-heading">
-          <h2 id="sun-heading" class="text-sm font-medium text-white/80">Sun &amp; daylight</h2>
-          <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
-            <div>
-              <p class="text-[9px] uppercase tracking-[0.16em] text-white/30">Sunrise</p>
-              <p class="mono mt-1 text-sm text-white/80" x-text="timeShort(dayTimes && dayTimes.sunrise)"></p>
-            </div>
-            <div>
-              <p class="text-[9px] uppercase tracking-[0.16em] text-white/30">Sunset</p>
-              <p class="mono mt-1 text-sm text-white/80" x-text="timeShort(dayTimes && dayTimes.sunset)"></p>
-            </div>
-            <div>
-              <p class="text-[9px] uppercase tracking-[0.16em] text-white/30">Day length</p>
-              <p class="mono mt-1 text-sm text-white/80" x-text="dayLength"></p>
-            </div>
-            <div>
-              <p class="text-[9px] uppercase tracking-[0.16em] text-white/30">Midday (Dhuhr)</p>
-              <p class="mono mt-1 text-sm text-white/80" x-text="timeShort(dayTimes && dayTimes.dhuhr)"></p>
-            </div>
-          </div>
-          <div class="mt-3 border-t border-white/[.06] pt-3">
-            <p class="text-[9px] uppercase tracking-[0.16em] text-white/30">Calculation</p>
-            <p class="mt-1 truncate text-[11px] text-white/50" data-no-i18n x-text="methodInfo.label"></p>
-            <p class="mt-0.5 text-[10px] text-white/30" x-text="methodSummary"></p>
-          </div>
-        </section>
+    <!-- HERO: CURRENT SALAH + NEXT PRAYER + TODAY AT A GLANCE -->
+    <section class="hero card relative overflow-hidden p-4 sm:p-6" aria-labelledby="next-prayer-heading">
+      <div class="pointer-events-none absolute -right-20 -top-24 h-80 w-80 text-gold-400/[.09]" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/></svg>
       </div>
-    </div>
+      <div class="pointer-events-none absolute right-14 top-24 h-1 w-1 rounded-full bg-gold-200/60 shadow-[0_0_12px_2px_rgba(232,195,122,.5)]"></div>
+      <div class="pointer-events-none absolute right-28 top-12 h-1 w-1 rounded-full bg-gold-200/40"></div>
+      <div class="pointer-events-none absolute right-8 top-40 h-1.5 w-1.5 rounded-full bg-gold-200/30"></div>
+
+      <div class="relative">
+        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[.06] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-emerald-200/80">
+            <span class="live-dot"></span>
+            <span x-text="hero.current ? t('currentPrayer') : t('nextPrayer')"></span>
+          </span>
+          <div class="ml-auto text-right">
+            <p class="text-[9px] font-medium uppercase tracking-[0.18em] text-white/35" x-text="t('currentTime')"></p>
+            <p class="mono mt-0.5 text-base text-white/90" x-text="clock"></p>
+            <p class="text-[10px] text-white/35" x-text="timezoneLabel"></p>
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-stretch">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-end gap-x-3 gap-y-1">
+              <h1 id="next-prayer-heading" class="text-4xl font-semibold tracking-tight sm:text-5xl">
+                <span class="text-gold-gradient" x-text="hero.name"></span>
+              </h1>
+              <span class="mb-1 font-arabic text-2xl leading-none text-white/30" x-text="hero.arabic"></span>
+            </div>
+
+            <p x-show="hero.current" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/50">
+              <span class="text-white/40" x-text="t('starts')"></span>
+              <span class="mono text-base font-semibold text-white/90" x-text="hero.current && hero.current.startTime"></span>
+              <span class="text-xs text-white/40" x-text="hero.current && hero.current.startDayLabel"></span>
+              <span class="text-white/20">·</span>
+              <span class="text-white/40" x-text="t('ends')"></span>
+              <span class="mono text-base font-semibold text-white/90" x-text="hero.current && hero.current.endTime"></span>
+              <span class="text-xs text-white/40" x-text="hero.current ? '(' + hero.current.endDayLabel + ' · ' + hero.current.endName + ')' : ''"></span>
+            </p>
+            <p x-show="!hero.current" x-cloak class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/50">
+              <span x-show="hero.gap" class="text-gold-200/75" x-text="hero.gapText"></span>
+              <span x-show="hero.gap" class="text-white/20">·</span>
+              <span x-show="hero.next" x-text="hero.beginsLabel"></span>
+            </p>
+
+            <div class="mt-4 rounded-xl border border-white/[.07] bg-black/[.18] p-3.5 sm:p-4">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p class="text-[10px] font-medium uppercase tracking-[0.2em] text-emerald-200/60" x-text="hero.label"></p>
+                <p class="ml-auto text-[11px] text-white/40" x-text="t('elapsedPct', { pct: Math.round(hero.progress) })"></p>
+              </div>
+              <p class="mono mt-1 text-3xl font-light text-white sm:text-4xl" x-text="hero.countdown"></p>
+
+              <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[.07]" role="progressbar" :aria-valuenow="Math.round(hero.progress)" aria-valuemin="0" aria-valuemax="100" :aria-label="hero.aria">
+                <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-gold-400 transition-[width] duration-1000 ease-linear" :style="'width:' + hero.progress + '%'"></div>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10.5px] text-white/40">
+                <span>
+                  <span class="font-medium text-white/65" x-text="hero.current ? hero.current.name : previousPrayer.name"></span><span x-show="!hero.current && previousPrayer.yesterday" class="text-white/30" x-text="' (' + t('dayYesterday') + ')'"></span>
+                  <span class="mono ml-1 text-white/50" x-text="hero.current ? hero.current.startTime : previousPrayer.time"></span>
+                </span>
+                <span>
+                  <span class="font-medium text-white/65" x-text="hero.current ? hero.current.endName : nextPrayer.name"></span><span x-show="!hero.current && nextPrayer.tomorrow" class="text-white/30" x-text="' (' + t('dayTomorrow') + ')'"></span>
+                  <span class="mono ml-1 text-white/50" x-text="hero.current ? hero.current.endTime : nextPrayer.time"></span>
+                </span>
+              </div>
+              <p x-show="hero.next" class="mt-2 flex flex-wrap items-center gap-x-1.5 border-t border-white/[.05] pt-2 text-[10.5px] text-white/40">
+                <span class="h-1 w-1 rounded-full bg-gold-300/70"></span>
+                <span x-text="hero.nextLabel"></span>
+              </p>
+            </div>
+          </div>
+
+          <aside x-show="hero.next" x-cloak class="next-panel flex flex-col gap-2 lg:self-start">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-200/80" x-text="t('nextPrayer')"></span>
+              <span class="rounded-full border border-gold-400/25 bg-gold-400/10 px-2 py-0.5 text-[9px] uppercase tracking-[0.12em] text-gold-200/75" x-text="hero.next && hero.next.dayLabel"></span>
+            </div>
+            <div class="mt-2">
+              <p class="text-2xl font-semibold tracking-tight text-gold-gradient" x-text="hero.next && hero.next.name"></p>
+              <p class="mono mt-1 text-xl text-white/90" x-text="hero.next && hero.next.time"></p>
+            </div>
+            <div class="mt-2 flex items-end justify-between gap-2">
+              <span class="text-[11px] text-white/45" x-text="hero.next && hero.next.inText"></span>
+              <span class="font-arabic text-lg leading-none text-white/30" x-text="hero.next && hero.next.arabic"></span>
+            </div>
+          </aside>
+        </div>
+
+        <!-- all five obligatory prayer starts at a glance -->
+        <div class="mt-4 rounded-xl border border-white/[.07] bg-black/[.14] p-2">
+          <div class="today-strip">
+            <template x-for="p in fivePrayers" :key="'glance-' + p.key">
+              <div class="today-chip" :class="{ 'is-current': p.isCurrent, 'is-next': hero.next && hero.next.key === p.key && !p.passed && !p.isCurrent }">
+                <span class="today-chip-name" x-text="p.name"></span>
+                <span class="today-chip-time mono" x-text="timeShort(p.start)"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[.06] pt-3 text-[11px] text-white/40">
+          <span class="inline-flex items-center gap-1.5">
+            <svg class="h-3.5 w-3.5 text-emerald-300/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+            <span x-text="gregorian"></span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <svg class="h-3.5 w-3.5 text-gold-300/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/></svg>
+            <span x-text="hijri"></span>
+          </span>
+          <span x-show="isRamadan" class="inline-flex items-center gap-1 rounded-full border border-gold-400/25 bg-gold-400/10 px-2 py-0.5 text-[10px] text-gold-200/90">✦ <span x-text="t('ramadanMubarak')"></span></span>
+        </div>
+      </div>
+    </section>
 
     <!-- PRAYER TIMES + TABS -->
-    <section class="mt-9" aria-labelledby="today-heading">
+    <section class="mt-6" aria-labelledby="today-heading">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="today-heading" class="text-xl font-semibold tracking-tight text-white">Prayer times</h2>
+          <h2 id="today-heading" class="text-xl font-semibold tracking-tight text-white" x-text="t('prayerTimes')"></h2>
           <p class="mt-1 text-xs text-white/40">
             <span x-text="location.name"></span>
             <span class="text-white/20">·</span>
@@ -651,10 +710,10 @@
             <span x-text="location.timezone"></span>
           </p>
         </div>
-        <div class="inline-flex rounded-lg border border-white/10 bg-white/[.035] p-1" role="tablist" aria-label="Prayer timetable view">
-          <button type="button" role="tab" id="tab-five" aria-controls="panel-five" class="tab-btn" :class="{ 'is-active': tab === 'five' }" :aria-selected="tab === 'five'" @click="tab = 'five'">5 Prayers</button>
-          <button type="button" role="tab" id="tab-other" aria-controls="panel-other" class="tab-btn" :class="{ 'is-active': tab === 'other' }" :aria-selected="tab === 'other'" @click="tab = 'other'">Other</button>
-          <button type="button" role="tab" id="tab-30days" aria-controls="panel-30days" class="tab-btn" :class="{ 'is-active': tab === '30days' }" :aria-selected="tab === '30days'" @click="tab = '30days'">30 days</button>
+        <div class="inline-flex rounded-lg border border-white/10 bg-white/[.035] p-1" role="tablist" :aria-label="t('prayerViewAria')">
+          <button type="button" role="tab" id="tab-five" aria-controls="panel-five" class="tab-btn" :class="{ 'is-active': tab === 'five' }" :aria-selected="tab === 'five'" @click="tab = 'five'" x-text="t('tabFive')"></button>
+          <button type="button" role="tab" id="tab-other" aria-controls="panel-other" class="tab-btn" :class="{ 'is-active': tab === 'other' }" :aria-selected="tab === 'other'" @click="tab = 'other'" x-text="t('tabOther')"></button>
+          <button type="button" role="tab" id="tab-30days" aria-controls="panel-30days" class="tab-btn" :class="{ 'is-active': tab === '30days' }" :aria-selected="tab === '30days'" @click="tab = '30days'" x-text="t('tabDays')"></button>
         </div>
       </div>
 
@@ -687,7 +746,7 @@
             </article>
           </template>
         </div>
-        <p class="mt-2.5 px-1 text-[10px] leading-relaxed text-white/25">Each obligatory prayer shows when its time starts and ends. Fajr ends at sunrise, Dhuhr at Asr, Asr at sunset (Maghrib), Maghrib at Isha, and Isha at Fajr. Preferred (ikhtiyari) times can end earlier &mdash; in the Hanafi view Isha ends at Islamic midnight. Confirm with your local mosque.</p>
+        <p class="mt-2.5 px-1 text-[10px] leading-relaxed text-white/25" x-text="t('fiveNote')"></p>
       </div>
 
       <!-- OTHER PRAYERS & TIMES: START - END -->
@@ -720,31 +779,31 @@
             </article>
           </template>
         </div>
-        <p class="mt-2.5 px-1 text-[10px] leading-relaxed text-white/25">Imsak (10 min before Fajr) and Duha (about 15 min after sunrise) are approximate. Night windows are for tonight, from Maghrib to Fajr. Times may vary slightly by local sighting.</p>
+        <p class="mt-2.5 px-1 text-[10px] leading-relaxed text-white/25" x-text="t('otherNote')"></p>
       </div>
 
       <!-- 30 DAYS -->
       <div x-show="tab === '30days'" x-cloak id="panel-30days" role="tabpanel" aria-labelledby="tab-30days" class="card mt-4 overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.06] px-4 py-4 sm:px-5">
           <div>
-            <p class="text-sm font-medium text-white/80">Next 30 days</p>
+            <p class="text-sm font-medium text-white/80" x-text="t('next30Days')"></p>
             <p class="mt-0.5 text-[11px] text-white/35" data-no-i18n x-text="thirtyDayLabel + ' · ' + methodInfo.label"></p>
           </div>
           <div class="sm:text-right">
-            <p class="text-[10px] text-white/30">Start &ndash; end · <span x-text="location.timezone"></span></p>
-            <p class="mt-0.5 text-[10px] text-emerald-300/55 sm:hidden">Swipe the table sideways ↔</p>
+            <p class="text-[10px] text-white/30"><span x-text="t('startEndLabel')"></span> · <span x-text="location.timezone"></span></p>
+            <p class="mt-0.5 text-[10px] text-emerald-300/55 sm:hidden" x-text="t('swipeTable')"></p>
           </div>
         </div>
         <div class="table-wrap max-h-[34rem] overflow-auto">
           <table class="times times-days min-w-[780px]">
             <thead class="sticky top-0 z-10 bg-[#081713]">
               <tr>
-                <th class="text-left">Date</th>
-                <th class="text-left">Fajr <span class="th-sub">to Sunrise</span></th>
-                <th class="text-left">Dhuhr <span class="th-sub">to Asr</span></th>
-                <th class="text-left">Asr <span class="th-sub">to Maghrib</span></th>
-                <th class="text-left">Maghrib <span class="th-sub">to Isha</span></th>
-                <th class="text-left">Isha <span class="th-sub">to Fajr</span></th>
+                <th class="text-left" x-text="t('tableDate')"></th>
+                <th class="text-left"><span x-text="t('prayer_fajr')"></span> <span class="th-sub" x-text="t('toSunrise')"></span></th>
+                <th class="text-left"><span x-text="t('prayer_dhuhr')"></span> <span class="th-sub" x-text="t('toAsr')"></span></th>
+                <th class="text-left"><span x-text="t('prayer_asr')"></span> <span class="th-sub" x-text="t('toMaghrib')"></span></th>
+                <th class="text-left"><span x-text="t('prayer_maghrib')"></span> <span class="th-sub" x-text="t('toIsha')"></span></th>
+                <th class="text-left"><span x-text="t('prayer_isha')"></span> <span class="th-sub" x-text="t('toFajr')"></span></th>
               </tr>
             </thead>
             <tbody>
@@ -766,47 +825,110 @@
           </table>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.06] px-4 py-3 text-[10px] text-white/30 sm:px-5">
-          <p>Calculated astronomically for <span x-text="location.name"></span> · <span data-no-i18n x-text="methodInfo.label"></span></p>
-          <p><span class="mono" x-text="utcOffsetLabel"></span> · Times may vary</p>
+          <p x-text="t('tableFooter', { place: location.name, method: methodInfo.label })"></p>
+          <p><span class="mono" x-text="utcOffsetLabel"></span> · <span x-text="t('timesMayVary')"></span></p>
         </div>
       </div>
 
       <!-- BASED ON -->
       <div x-show="tab !== '30days'" id="based-on-bar" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.06] bg-white/[.025] px-4 py-3 text-[11px] text-white/40">
         <p class="flex flex-wrap items-center gap-x-1.5">
-          <span>Based on:</span>
+          <span x-text="t('basedOn')"></span>
           <span class="text-white/70" data-no-i18n x-text="methodInfo.label"></span>
           <span class="text-white/20">·</span>
-          <button type="button" class="text-emerald-300/85 underline decoration-emerald-300/30 underline-offset-2 transition hover:text-emerald-200" @click="settingsOpen = true">Change</button>
+          <button type="button" class="text-emerald-300/85 underline decoration-emerald-300/30 underline-offset-2 transition hover:text-emerald-200" @click="settingsOpen = true" x-text="t('change')"></button>
         </p>
         <p class="flex items-center gap-1.5">
           <span class="mono" x-text="utcOffsetLabel"></span>
           <span class="text-white/20">·</span>
-          <span>Times may vary</span>
+          <span x-text="t('timesMayVary')"></span>
         </p>
       </div>
     </section>
+
+    <!-- QIBLA + SUN (compact secondary details) -->
+    <div class="mt-5 grid gap-3 sm:grid-cols-2">
+      <section class="card p-4 sm:p-5" aria-labelledby="qibla-heading">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="qibla-heading" class="text-sm font-medium text-white/80" x-text="t('qiblaDirection')"></h2>
+          <span class="text-[9px] uppercase tracking-[0.16em] text-white/25" x-text="t('trueNorth')"></span>
+        </div>
+        <div class="mt-3 flex items-center gap-4">
+          <div class="compass" aria-hidden="true">
+            <div class="compass-face"></div>
+            <div class="compass-ticks"></div>
+            <div class="compass-dial" :style="dialStyle">
+              <span class="compass-label n" style="top:9%;left:50%;transform:translate(-50%,-50%)" :style="labelStyle" x-text="t('compassN')"></span>
+              <span class="compass-label" style="top:50%;left:91%;transform:translate(-50%,-50%)" :style="labelStyle" x-text="t('compassE')"></span>
+              <span class="compass-label" style="top:91%;left:50%;transform:translate(-50%,-50%)" :style="labelStyle" x-text="t('compassS')"></span>
+              <span class="compass-label" style="top:50%;left:9%;transform:translate(-50%,-50%)" :style="labelStyle" x-text="t('compassW')"></span>
+            </div>
+            <div class="compass-needle" :style="needleStyle">
+              <div class="needle-bar"></div>
+              <div class="needle-tip"></div>
+            </div>
+            <div class="compass-center"><span x-text="qiblaLabel"></span></div>
+          </div>
+          <div class="min-w-0">
+            <p class="text-2xl font-semibold tracking-tight text-white"><span x-text="qiblaText"></span><span class="ml-1 text-sm font-normal text-white/35" x-text="qiblaCardinal"></span></p>
+            <p class="mt-1 text-[11px] leading-relaxed text-white/40" x-text="t('qiblaHint')"></p>
+            <button type="button" x-show="compassSupported" class="btn-ghost mt-2 !px-2.5 !py-1.5 !text-[11px]" @click="enableCompass()" :disabled="compassEnabled">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg>
+              <span x-text="compassEnabled ? t('compassOn') : t('enableCompass')"></span>
+            </button>
+            <p x-show="compassEnabled" class="mt-1.5 text-[10px] text-emerald-300/70"><span x-text="t('heading')"></span> <span class="mono" x-text="Math.round(heading) + '°'"></span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card p-4 sm:p-5" aria-labelledby="sun-heading">
+        <h2 id="sun-heading" class="text-sm font-medium text-white/80" x-text="t('sunDaylight')"></h2>
+        <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
+          <div>
+            <p class="text-[9px] uppercase tracking-[0.16em] text-white/30" x-text="t('prayer_sunrise')"></p>
+            <p class="mono mt-1 text-sm text-white/80" x-text="timeShort(dayTimes && dayTimes.sunrise)"></p>
+          </div>
+          <div>
+            <p class="text-[9px] uppercase tracking-[0.16em] text-white/30" x-text="t('sunset')"></p>
+            <p class="mono mt-1 text-sm text-white/80" x-text="timeShort(dayTimes && dayTimes.sunset)"></p>
+          </div>
+          <div>
+            <p class="text-[9px] uppercase tracking-[0.16em] text-white/30" x-text="t('dayLength')"></p>
+            <p class="mono mt-1 text-sm text-white/80" x-text="dayLength"></p>
+          </div>
+          <div>
+            <p class="text-[9px] uppercase tracking-[0.16em] text-white/30" x-text="t('middayDhuhr')"></p>
+            <p class="mono mt-1 text-sm text-white/80" x-text="timeShort(dayTimes && dayTimes.dhuhr)"></p>
+          </div>
+        </div>
+        <div class="mt-3 border-t border-white/[.06] pt-2.5">
+          <p class="text-[9px] uppercase tracking-[0.16em] text-white/30" x-text="t('calculation')"></p>
+          <p class="mt-1 truncate text-[11px] text-white/50" data-no-i18n x-text="methodInfo.label"></p>
+          <p class="mt-0.5 text-[10px] text-white/30" x-text="methodSummary"></p>
+        </div>
+      </section>
+    </div>
 
   </main>
 
   <!-- ============================= FOOTER ============================= -->
   <footer class="border-t border-white/[.05] py-7 text-center text-[11px] leading-relaxed text-white/30">
-    <p>Calculated with <a href="https://github.com/batoulapps/adhan-js" target="_blank" rel="noopener" class="text-emerald-300/55 transition hover:text-emerald-200">Adhan.js</a>, using Jean Meeus&rsquo; astronomical algorithms.</p>
-    <p class="mt-1">Times are estimates and may vary by a minute or two &mdash; always confirm with your local mosque.</p>
+    <p><span x-text="t('footerCalcPrefix')"></span><a href="https://github.com/batoulapps/adhan-js" target="_blank" rel="noopener" class="text-emerald-300/55 transition hover:text-emerald-200">Adhan.js</a><span x-text="t('footerCalcSuffix')"></span></p>
+    <p class="mt-1" x-text="t('footerEstimate')"></p>
   </footer>
 
   <!-- ============================= SETTINGS DRAWER ============================= -->
-  <div x-show="settingsOpen" x-cloak class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Calculation preferences">
+  <div x-show="settingsOpen" x-cloak class="fixed inset-0 z-50" role="dialog" aria-modal="true" :aria-label="t('calcPrefs')">
     <div class="absolute inset-0 bg-black/65 backdrop-blur-sm" x-show="settingsOpen" x-transition.opacity @click="settingsOpen = false"></div>
     <aside class="drawer" x-show="settingsOpen"
       x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
       x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full">
       <div class="flex items-center justify-between gap-3 border-b border-white/[.07] px-4 py-4 sm:px-5">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold tracking-tight text-white">Calculation preferences</h2>
-          <p class="mt-0.5 text-[11px] text-white/35">Tune how prayer times are derived for your location.</p>
+          <h2 class="text-base font-semibold tracking-tight text-white" x-text="t('calcPrefs')"></h2>
+          <p class="mt-0.5 text-[11px] text-white/35" x-text="t('settingsSubtitle')"></p>
         </div>
-        <button type="button" class="icon-btn shrink-0" @click="settingsOpen = false" aria-label="Close settings" x-html="icon('close')"></button>
+        <button type="button" class="icon-btn shrink-0" @click="settingsOpen = false" :aria-label="t('closeSettingsAria')" x-html="icon('close')"></button>
       </div>
 
       <div class="drawer-body space-y-6" @input="onSettingsInput()" @change="onSettingsChange()">
@@ -823,7 +945,7 @@
             </div>
             <div>
               <label class="field-label" for="country-select" x-text="t('country')"></label>
-              <select id="country-select" class="input" :value="settings.countryCode" @change="setCountry($event.target.value)">
+              <select id="country-select" class="input" :value="settings.countryCode" @change="setCountry($event.target.value)" data-no-i18n>
                 <option value="" x-text="t('countryAuto')"></option>
                 <template x-for="c in countries" :key="c.code">
                   <option :value="c.code" x-text="countryLabel(c)"></option>
@@ -846,7 +968,7 @@
                 </span>
               </button>
             </template>
-            <p class="px-3 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/25">Regional presets</p>
+            <p class="px-3 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/25" x-text="t('regionalPresets')"></p>
             <template x-for="m in regionalMethods" :key="m.id">
               <button type="button" class="radio-row" :class="{ 'is-active': settings.method === m.id }" @click="setMethod(m.id)">
                 <span class="check-slot"><span x-show="settings.method === m.id" x-html="icon('check')"></span></span>
@@ -856,7 +978,7 @@
                 </span>
               </button>
             </template>
-            <p class="px-3 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/25">Custom</p>
+            <p class="px-3 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-white/25" x-text="t('customLabel')"></p>
             <template x-for="m in customMethods" :key="m.id">
               <button type="button" class="radio-row" :class="{ 'is-active': settings.method === m.id }" @click="setMethod(m.id)">
                 <span class="check-slot"><span x-show="settings.method === m.id" x-html="icon('check')"></span></span>
@@ -871,20 +993,20 @@
         </section>
 
         <section>
-          <p class="field-label">Asr method</p>
+          <p class="field-label" x-text="t('asrMethod')"></p>
           <div class="method-list !max-h-none">
             <button type="button" class="radio-row" :class="{ 'is-active': settings.madhab === 'shafi' }" @click="setMadhab('shafi')">
               <span class="check-slot"><span x-show="settings.madhab === 'shafi'" x-html="icon('check')"></span></span>
               <span class="min-w-0 flex-1">
-                <span class="block text-[12.5px]">Standard</span>
-                <span class="block text-[10px] text-white/30">Shafi&rsquo;i, Maliki &amp; Hanbali &mdash; shadow equals the object</span>
+                <span class="block text-[12.5px]" x-text="t('asrStandard')"></span>
+                <span class="block text-[10px] text-white/30" x-text="t('asrStandardDesc')"></span>
               </span>
             </button>
             <button type="button" class="radio-row" :class="{ 'is-active': settings.madhab === 'hanafi' }" @click="setMadhab('hanafi')">
               <span class="check-slot"><span x-show="settings.madhab === 'hanafi'" x-html="icon('check')"></span></span>
               <span class="min-w-0 flex-1">
-                <span class="block text-[12.5px]">Hanafi Juristic</span>
-                <span class="block text-[10px] text-white/30">Hanafi &mdash; shadow is twice the object&rsquo;s length</span>
+                <span class="block text-[12.5px]" x-text="t('asrHanafi')"></span>
+                <span class="block text-[10px] text-white/30" x-text="t('asrHanafiDesc')"></span>
               </span>
             </button>
           </div>
@@ -892,53 +1014,53 @@
 
         <section class="grid gap-4 sm:grid-cols-2">
           <div>
-            <label class="field-label" for="hl-rule">High-latitude rule</label>
-            <select id="hl-rule" class="input" x-model="settings.highLatitudeRule">
-              <option value="auto">Automatic</option>
-              <option value="middle">Middle of the night</option>
-              <option value="seventh">One seventh of the night</option>
-              <option value="twilight">Twilight angle</option>
+            <label class="field-label" for="hl-rule" x-text="t('highLatRule')"></label>
+            <select id="hl-rule" class="input" x-model="settings.highLatitudeRule" data-no-i18n>
+              <option value="auto" x-text="t('optAuto')"></option>
+              <option value="middle" x-text="t('optMiddle')"></option>
+              <option value="seventh" x-text="t('optSeventh')"></option>
+              <option value="twilight" x-text="t('optTwilight')"></option>
             </select>
           </div>
           <div x-show="settings.method === 'MoonsightingCommittee'">
-            <label class="field-label" for="shafaq">Shafaq (twilight)</label>
-            <select id="shafaq" class="input" x-model="settings.shafaq">
-              <option value="general">General (Ahmer + Abyad)</option>
-              <option value="ahmer">Ahmer (red)</option>
-              <option value="abyad">Abyad (white)</option>
+            <label class="field-label" for="shafaq" x-text="t('shafaq')"></label>
+            <select id="shafaq" class="input" x-model="settings.shafaq" data-no-i18n>
+              <option value="general" x-text="t('shafaqGeneral')"></option>
+              <option value="ahmer" x-text="t('shafaqAhmer')"></option>
+              <option value="abyad" x-text="t('shafaqAbyad')"></option>
             </select>
           </div>
-          <p class="field-hint sm:col-span-2">Used when twilight persists past Fajr or Isha at high latitudes. &ldquo;Automatic&rdquo; picks middle-of-the-night below 48&deg; and one-seventh above it.</p>
-          <p x-show="settings.method === 'MoonsightingCommittee'" x-cloak class="field-hint sm:col-span-2">Moonsighting Committee always applies its own seasonal twilight formulas for Fajr and Isha, so the high-latitude rule above does not change those two times for this method; Shafaq still adjusts Isha.</p>
+          <p class="field-hint sm:col-span-2" x-text="t('hlHint')"></p>
+          <p x-show="settings.method === 'MoonsightingCommittee'" x-cloak class="field-hint sm:col-span-2" x-text="t('moonsightingHint')"></p>
         </section>
 
         <section x-show="settings.method === 'Custom'" class="grid grid-cols-2 gap-3">
           <div>
-            <label class="field-label" for="custom-fajr">Fajr angle (&deg;)</label>
+            <label class="field-label" for="custom-fajr" x-text="t('customFajr')"></label>
             <input id="custom-fajr" class="input mono" type="number" min="0" max="30" step="0.1" x-model.number="settings.customFajr">
           </div>
           <div>
-            <label class="field-label" for="custom-isha">Isha angle (&deg;)</label>
+            <label class="field-label" for="custom-isha" x-text="t('customIsha')"></label>
             <input id="custom-isha" class="input mono" type="number" min="0" max="30" step="0.1" x-model.number="settings.customIsha">
           </div>
         </section>
 
         <section class="grid gap-4 sm:grid-cols-2">
           <div>
-            <p class="field-label">Time format</p>
-            <div class="seg" role="group" aria-label="Time format">
-              <button type="button" class="seg-btn" :class="{ 'is-active': settings.hour12 }" @click="setHour12(true)">12-hour</button>
-              <button type="button" class="seg-btn" :class="{ 'is-active': !settings.hour12 }" @click="setHour12(false)">24-hour</button>
+            <p class="field-label" x-text="t('timeFormat')"></p>
+            <div class="seg" role="group" :aria-label="t('timeFormat')">
+              <button type="button" class="seg-btn" :class="{ 'is-active': settings.hour12 }" @click="setHour12(true)" x-text="t('fmt12')"></button>
+              <button type="button" class="seg-btn" :class="{ 'is-active': !settings.hour12 }" @click="setHour12(false)" x-text="t('fmt24')"></button>
             </div>
           </div>
           <div>
-            <p class="field-label">Show seconds</p>
-            <button type="button" class="switch" :class="{ 'is-on': settings.showSeconds }" role="switch" :aria-checked="settings.showSeconds" aria-label="Show seconds in prayer times" @click="toggleSeconds()"><span></span></button>
+            <p class="field-label" x-text="t('showSeconds')"></p>
+            <button type="button" class="switch" :class="{ 'is-on': settings.showSeconds }" role="switch" :aria-checked="settings.showSeconds" :aria-label="t('showSecondsAria')" @click="toggleSeconds()"><span></span></button>
           </div>
         </section>
 
         <section>
-          <p class="field-label">Fine adjustments (minutes)</p>
+          <p class="field-label" x-text="t('fineAdj')"></p>
           <div class="grid grid-cols-3 gap-2.5">
             <template x-for="a in adjustmentFields" :key="a.key">
               <label class="block">
@@ -947,27 +1069,27 @@
               </label>
             </template>
           </div>
-          <p class="field-hint">Added to or subtracted from each calculated time. Leave at 0 to use the method&rsquo;s own offsets.</p>
+          <p class="field-hint" x-text="t('fineAdjHint')"></p>
         </section>
       </div>
 
       <div class="border-t border-white/[.07] bg-white/[.018] px-5 py-4">
-        <p class="text-[11px] leading-relaxed text-white/35">Remove your preferences and set the country&rsquo;s default calculation method.</p>
-        <button type="button" class="btn-ghost mt-2.5 w-full !py-2 text-emerald-300/85" @click="resetPreferences()">Reset preferences</button>
+        <p class="text-[11px] leading-relaxed text-white/35" x-text="t('resetHint')"></p>
+        <button type="button" class="btn-ghost mt-2.5 w-full !py-2 text-emerald-300/85" @click="resetPreferences()" x-text="t('resetPrefs')"></button>
       </div>
     </aside>
   </div>
 
   <!-- ============================= LOCATION MODAL ============================= -->
-  <div x-show="locationOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Change location">
+  <div x-show="locationOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true" :aria-label="t('changeLocationTitle')">
     <div class="absolute inset-0 bg-black/65 backdrop-blur-sm" x-show="locationOpen" x-transition.opacity @click="locationOpen = false"></div>
     <div class="modal" x-show="locationOpen" x-transition>
       <div class="flex items-center justify-between gap-3 border-b border-white/[.07] px-4 py-4 sm:px-5">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold tracking-tight text-white">Change location</h2>
-          <p class="mt-0.5 text-[11px] text-white/35">Use your device&rsquo;s position or search for a city.</p>
+          <h2 class="text-base font-semibold tracking-tight text-white" x-text="t('changeLocationTitle')"></h2>
+          <p class="mt-0.5 text-[11px] text-white/35" x-text="t('locationSubtitle')"></p>
         </div>
-        <button type="button" class="icon-btn shrink-0" @click="locationOpen = false" aria-label="Close location dialog" x-html="icon('close')"></button>
+        <button type="button" class="icon-btn shrink-0" @click="locationOpen = false" :aria-label="t('closeLocationAria')" x-html="icon('close')"></button>
       </div>
 
       <div class="modal-body space-y-4">
@@ -982,14 +1104,14 @@
 
         <div class="flex items-center gap-3">
           <div class="divider flex-1"></div>
-          <span class="text-[10px] uppercase tracking-[0.18em] text-white/25">or search a city</span>
+          <span class="text-[10px] uppercase tracking-[0.18em] text-white/25" x-text="t('orSearchCity')"></span>
           <div class="divider flex-1"></div>
         </div>
 
         <div>
           <div class="relative">
             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/30 svg-16" x-html="icon('search')"></span>
-            <input type="search" class="input !py-2.5 !pl-9 !pr-9" placeholder="Search city, e.g. Dhaka, Makkah, London…" aria-label="Search for a city" autocomplete="off"
+            <input type="search" class="input !py-2.5 !pl-9 !pr-9" :placeholder="t('searchPlaceholder')" :aria-label="t('searchAria')" autocomplete="off"
               x-model="searchQuery" @input.debounce.400ms="searchCities()" @keydown.enter.prevent="searchCities()">
             <span x-show="searching" class="spinner absolute right-3 top-1/2 -translate-y-1/2"></span>
           </div>
@@ -1009,21 +1131,21 @@
             </template>
           </div>
 
-          <p x-show="searched && !searching && searchResults.length === 0 && !searchError" class="mt-3 rounded-lg border border-white/[.06] bg-white/[.02] px-4 py-3 text-center text-[12px] text-white/35">No cities found. Try a different spelling or enter coordinates below.</p>
+          <p x-show="searched && !searching && searchResults.length === 0 && !searchError" class="mt-3 rounded-lg border border-white/[.06] bg-white/[.02] px-4 py-3 text-center text-[12px] text-white/35" x-text="t('noCities')"></p>
         </div>
 
         <details class="rounded-xl border border-white/[.06] bg-white/[.02] px-4 py-3">
           <summary class="flex items-center justify-between py-0.5 text-[12px] text-white/55">
-            <span>Enter coordinates manually</span>
+            <span x-text="t('enterCoords')"></span>
             <svg class="chev h-3.5 w-3.5 text-white/30 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
           <div class="mt-3 grid grid-cols-2 gap-2.5">
             <div>
-              <label class="field-label" for="manual-lat">Latitude</label>
+              <label class="field-label" for="manual-lat" x-text="t('latitude')"></label>
               <input id="manual-lat" class="input mono" type="number" step="any" min="-90" max="90" placeholder="23.8103" x-model.number="manualLat">
             </div>
             <div>
-              <label class="field-label" for="manual-lng">Longitude</label>
+              <label class="field-label" for="manual-lng" x-text="t('longitude')"></label>
               <input id="manual-lng" class="input mono" type="number" step="any" min="-180" max="180" placeholder="90.4125" x-model.number="manualLng">
             </div>
           </div>
@@ -1034,7 +1156,7 @@
         </details>
 
         <div class="rounded-xl border border-white/[.06] bg-white/[.02] px-4 py-3">
-          <p class="text-[9px] uppercase tracking-[0.18em] text-white/25">Current location</p>
+          <p class="text-[9px] uppercase tracking-[0.18em] text-white/25" x-text="t('currentLocation')"></p>
           <p class="mt-1 text-[13px] text-white/80"><span x-text="location.name"></span><span x-show="location.region && location.region !== location.name" class="text-white/35">, <span x-text="location.region"></span></span><span x-show="location.country && location.country !== location.name" class="text-white/35">, <span x-text="location.country"></span></span></p>
           <p class="mono mt-0.5 text-[10.5px] text-white/30"><span x-text="coordsLabel"></span> · <span x-text="location.timezone"></span> · <span x-text="utcOffsetLabel"></span></p>
         </div>
@@ -1062,7 +1184,7 @@
           </div>
           <div>
             <label class="field-label" for="onb-country" x-text="t('country')"></label>
-            <select id="onb-country" class="input" x-model="onbCountry">
+            <select id="onb-country" class="input" x-model="onbCountry" @change="onbPreviewCountry($event.target.value)" data-no-i18n>
               <option value="" x-text="t('onbCountryPlaceholder')"></option>
               <template x-for="c in countries" :key="c.code">
                 <option :value="c.code" x-text="countryLabel(c)"></option>
@@ -1092,7 +1214,7 @@
       <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-gold-400/20 bg-gold-400/[.06] text-gold-300">
         <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/><path d="M18.5 3.5v2M20.5 4.5h-2"/></svg>
       </div>
-      <p x-show="!fatal" class="mt-4 text-sm text-white/50">Calculating prayer times…</p>
+      <p x-show="!fatal" class="mt-4 text-sm text-white/50" x-text="t('loadingEngine')"></p>
       <p x-show="fatal" x-cloak class="mt-4 max-w-sm text-sm text-red-300" x-text="fatal"></p>
     </div>
   </div>
@@ -1849,7 +1971,7 @@ function prayerApp() {
     /* UI state */
     booting: true, fatal: '', error: '', notice: '', noticeKind: '', toast: '',
     settingsOpen: false, locationOpen: false, tab: 'five',
-    onboardOpen: false, onbLang: 'en', onbCountry: '',
+    onboardOpen: false, onbLang: 'en', onbCountry: '', onbLangTouched: false,
     locating: false, searching: false, searched: false, searchError: '', locateError: '',
     searchQuery: '', searchResults: [], searchToken: 0, locationRequest: 0,
     manualLat: null, manualLng: null, manualLoading: false,
@@ -1884,6 +2006,7 @@ function prayerApp() {
         countryDisplayName(a.code, a.name, lang).localeCompare(countryDisplayName(b.code, b.name, lang), loc)
       );
     },
+    get countryOptions() { return this.countries; },
     countryLabel(c) { return countryDisplayName(c.code, c.name, validLangCode(this.settings.lang)); },
     applyLanguage() {
       const code = validLangCode(this.settings.lang);
@@ -1906,7 +2029,13 @@ function prayerApp() {
       this.recalculate();
     },
     setCountry(code) {
-      if (!code) { this.settings.countryCode = ''; this.persistSettings(); return; }
+      if (!code) {
+        this.settings.countryCode = '';
+        this.persistSettings();
+        this.userChoseLocation = false;
+        this.autoLocate();
+        return;
+      }
       const c = countryByCode(code);
       if (!c) return;
       this.settings.countryCode = c.code;
@@ -1920,9 +2049,26 @@ function prayerApp() {
       this.recalculate();
       this.showToast(this.t('countrySet', { country: cname, capital: c.capital || c.name }));
     },
+    selectCountry(code) { return this.setCountry(code); },
     onbPreviewLang(code) {
       this.onbLang = validLangCode(code);
+      this.onbLangTouched = true;
       this.settings.lang = this.onbLang;
+      this.applyLanguage();
+      this.recalculate();
+    },
+    onbPreviewCountry(code) {
+      if (code !== undefined && code !== null) this.onbCountry = code;
+      if (!this.onbCountry) return;
+      const c = countryByCode(this.onbCountry);
+      if (!c) return;
+      if (c.lang) {
+        this.onbLang = validLangCode(c.lang);
+        this.settings.lang = this.onbLang;
+      }
+      this.onbLangTouched = false;
+      if (c.method && METHODS.some(m => m.id === c.method)) this.settings.method = c.method;
+      this.methodCustomized = false;
       this.applyLanguage();
       this.recalculate();
     },
@@ -1940,24 +2086,24 @@ function prayerApp() {
     },
     finishOnboarding(useLocation) {
       this.settings.onboarded = true;
-      if (this.onbLang && validLangCode(this.onbLang) !== this.settings.lang) {
-        this.settings.lang = validLangCode(this.onbLang);
-        this.applyLanguage();
-      }
-      if (this.onbCountry) {
-        const c = countryByCode(this.onbCountry);
-        if (c) {
-          this.settings.countryCode = c.code;
-          if (c.method && METHODS.some(m => m.id === c.method)) this.settings.method = c.method;
-          this.methodCustomized = false;
-          this.applyLocation({ name: c.capital || c.name, region: '', country: c.name, lat: c.lat, lng: c.lng, timezone: c.tz, source: 'country' }, { keepMethod: true });
-        }
+      const c = this.onbCountry ? countryByCode(this.onbCountry) : null;
+      const finalLang = c && !this.onbLangTouched ? validLangCode(c.lang || this.onbLang) : validLangCode(this.onbLang || this.settings.lang);
+      this.onbLang = finalLang;
+      this.settings.lang = finalLang;
+      if (c) {
+        this.settings.countryCode = c.code;
+        if (c.method && METHODS.some(m => m.id === c.method)) this.settings.method = c.method;
+        this.methodCustomized = false;
+        this.applyLocation({ name: c.capital || c.name, region: '', country: c.name, lat: c.lat, lng: c.lng, timezone: c.tz, source: 'country' }, { keepMethod: true });
       }
       this.persistSettings();
       this.onboardOpen = false;
       this.applyLanguage();
       this.recalculate();
-      if (useLocation) this.locateMe();
+      if (useLocation) {
+        this.userChoseLocation = false;
+        this.locateMe();
+      }
     },
     skipOnboarding() {
       this.settings.onboarded = true;
@@ -2060,8 +2206,94 @@ function prayerApp() {
       const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
       return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
     },
-    get heroProgress() { return this.currentPrayer ? this.currentProgress : this.progress; },
-    get heroCountdown() { return this.currentPrayer ? this.currentCountdown : this.countdown; },
+    dayRelation(date) {
+      if (!isValidDate(date)) return '';
+      const tz = this.location.timezone || 'UTC';
+      const a = zonedParts(date, tz);
+      const b = this.todayParts || zonedParts(this.now, tz);
+      const diff = Math.round((Date.UTC(a.year, a.month - 1, a.day) - Date.UTC(b.year, b.month - 1, b.day)) / 86400000);
+      if (diff === 0) return 'today';
+      if (diff === -1) return 'yesterday';
+      if (diff === 1) return 'tomorrow';
+      return 'other';
+    },
+    dayRelationLabel(date) {
+      const rel = this.dayRelation(date);
+      if (rel === 'today') return this.t('dayToday');
+      if (rel === 'tomorrow') return this.t('dayTomorrow');
+      if (rel === 'yesterday') return this.t('dayYesterday');
+      if (!isValidDate(date)) return '';
+      return formatCalendar(zonedParts(date, this.location.timezone || 'UTC'), { month: 'short', day: 'numeric' }, this.settings.lang);
+    },
+    /* The next obligatory prayer (sunrise is not a prayer), including tomorrow's Fajr. */
+    get nextObligatory() {
+      const now = this.now.getTime();
+      for (const e of (this.events || [])) {
+        if (e.key === 'sunrise') continue;
+        if (isValidDate(e.date) && e.date.getTime() > now) {
+          return {
+            key: e.key, name: this.prayerName(e.key), arabic: PRAYER_META[e.key].arabic,
+            date: e.date, tomorrow: !!e.tomorrow, time: this.formatTime(e.date),
+            inText: this.humanUntil(e.date),
+            day: this.dayRelation(e.date), dayLabel: this.dayRelationLabel(e.date)
+          };
+        }
+      }
+      return null;
+    },
+    /* The running obligatory-prayer window enriched for the hero card. */
+    get currentSalah() {
+      const c = this.currentPrayer;
+      if (!c) return null;
+      const now = this.now.getTime();
+      const span = c.end.getTime() - c.start.getTime();
+      const progress = span > 0 ? clamp(((now - c.start.getTime()) / span) * 100, 0, 100) : 0;
+      const remaining = Math.max(0, Math.floor((c.end.getTime() - now) / 1000));
+      const startDay = this.dayRelation(c.start);
+      const endDay = this.dayRelation(c.end);
+      const startDayLabel = this.dayRelationLabel(c.start);
+      const endDayLabel = this.dayRelationLabel(c.end);
+      return Object.assign({}, c, {
+        startDay, endDay, startDayLabel, endDayLabel,
+        startLabel: this.t('heroStarted', { day: startDayLabel, time: c.startTime }),
+        endLabel: this.t('heroEnds', { day: endDayLabel, time: c.endTime }),
+        progress, remaining, remainingText: this.humanUntil(c.end),
+        countdown: formatHMS(remaining),
+        next: this.nextObligatory
+      });
+    },
+    /* Single view model for the hero card: current window, or the gap before Dhuhr. */
+    get hero() {
+      const current = this.currentSalah;
+      const next = this.nextObligatory;
+      const nextLabel = next ? this.t('heroNext', { name: next.name, day: next.dayLabel, time: next.time }) : '';
+      if (current) {
+        return {
+          mode: 'current', gap: false, current, next,
+          name: current.name, arabic: current.arabic,
+          startTime: current.startTime, endTime: current.endTime,
+          startDay: current.startDay, endDay: current.endDay,
+          startDayLabel: current.startDayLabel, endDayLabel: current.endDayLabel,
+          progress: current.progress, countdown: current.countdown,
+          label: this.t('timeRemainingIn', { name: current.name }),
+          aria: this.t('heroProgressAria', { name: current.name }),
+          nextLabel
+        };
+      }
+      const name = next ? next.name : this.prayerName('fajr');
+      return {
+        mode: 'waiting', gap: true, current: null, next,
+        name, arabic: next ? next.arabic : PRAYER_META.fajr.arabic,
+        progress: this.progress, countdown: this.countdown,
+        label: this.t('timeUntilPrayer', { name }),
+        aria: this.t('heroWaitingProgressAria', { name }),
+        gapText: this.t('heroGap'),
+        beginsLabel: next ? this.t('heroBegins', { day: next.dayLabel, time: next.time }) : this.t('noPrayerNow'),
+        nextLabel
+      };
+    },
+    get heroProgress() { return this.hero.progress; },
+    get heroCountdown() { return this.hero.countdown; },
     get progress() {
       const p = this.previousEvent, n = this.nextEvent;
       if (!p || !n || !isValidDate(p.date) || !isValidDate(n.date)) return 0;
@@ -2226,7 +2458,7 @@ function prayerApp() {
           hourCycle: this.settings.hour12 ? 'h12' : 'h23'
         };
         if (seconds) opts.second = '2-digit';
-        return new Intl.DateTimeFormat('en-US', opts).format(date);
+        return new Intl.DateTimeFormat(latnLocale(this.settings.lang, 'gregory'), opts).format(date);
       } catch (_) {
         try {
           const fb = { hour: 'numeric', minute: '2-digit', hourCycle: this.settings.hour12 ? 'h12' : 'h23' };
@@ -2284,6 +2516,8 @@ function prayerApp() {
       this._onStorage = (e) => {
         if (e.key === STORAGE_KEYS.settings || e.key === null) {
           this.loadSettings();
+          this.onbLang = this.settings.lang;
+          this.onbCountry = this.settings.countryCode || '';
           this.applyLanguage();
           this.scheduleRecalculate(40);
         }
@@ -2411,10 +2645,10 @@ function prayerApp() {
       const midnight = this.sunnah && isValidDate(this.sunnah.middleOfTheNight) ? this.sunnah.middleOfTheNight : null;
       const lastThird = this.sunnah && isValidDate(this.sunnah.lastThirdOfTheNight) ? this.sunnah.lastThirdOfTheNight : null;
       this.extras = [
-        { key: 'imsak', name: 'Imsak (approx.)', icon: 'imsak', time: this.formatTime(imsak) },
-        { key: 'duha', name: 'Duha', icon: 'duha', time: this.formatTime(duha) },
-        { key: 'midnight', name: 'Islamic midnight', icon: 'midnight', time: this.formatTime(midnight) },
-        { key: 'lastThird', name: 'Last third of night', icon: 'lastThird', time: this.formatTime(lastThird) }
+        { key: 'imsak', name: this.t('prayer_imsak') + ' (' + this.t('approx') + ')', icon: 'imsak', time: this.formatTime(imsak) },
+        { key: 'duha', name: this.t('prayer_duha'), icon: 'duha', time: this.formatTime(duha) },
+        { key: 'midnight', name: this.t('prayer_night'), icon: 'midnight', time: this.formatTime(midnight) },
+        { key: 'lastThird', name: this.t('refLastThird'), icon: 'lastThird', time: this.formatTime(lastThird) }
       ];
     },
 
@@ -2795,6 +3029,15 @@ function prayerApp() {
     }
   };
 }
+</script>
+<script>
+  // Cache the app shell + every vendored asset for offline use (http/https only;
+  // file:// already works directly and does not support service workers).
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 </script>
 </body>
 </html>
