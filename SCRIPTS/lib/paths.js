@@ -11,7 +11,7 @@
  *       lib/adhan.umd.min.js     <- ADHAN (Node reference build)
  *       output/screenshots/...   <- SCREENSHOTS (generated PNGs)
  *       output/logs/...          <- LOGS (runner logs)
- *       .profiles/               <- ephemeral Chrome --user-data-dir folders
+ *       .profiles/               <- ephemeral Chrome --user-data-dir folders (auto-cleaned on exit)
  *
  * Chrome path can be overridden with the CHROME_PATH environment variable.
  * Requires Node 22+ (global fetch + WebSocket for CDP).
@@ -37,12 +37,42 @@ function ensureDir(dir) {
   return dir;
 }
 
+const createdProfiles = new Set();
+
 function profileDir(tag) {
   ensureDir(PROFILES);
-  return path.join(PROFILES, tag + '-' + Date.now());
+  const dir = path.join(PROFILES, tag + '-' + Date.now());
+  createdProfiles.add(dir);
+  return dir;
+}
+
+/*
+ * Remove ephemeral Chrome profiles when a browser script exits. Only the
+ * directories created by this process are removed, so parallel scripts never
+ * delete each other's live profiles; the shared .profiles folder is removed
+ * once it is empty.
+ */
+function cleanupProfiles() {
+  for (const dir of createdProfiles) {
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 30, retryDelay: 200 }); } catch (_) {}
+  }
+  createdProfiles.clear();
+  try { if (fs.existsSync(PROFILES) && fs.readdirSync(PROFILES).length === 0) fs.rmdirSync(PROFILES); } catch (_) {}
+}
+process.on('exit', cleanupProfiles);
+
+/* Kill a headless Chrome process tree so no child keeps files in PROFILES locked. */
+function stopChrome(chrome) {
+  try {
+    if (process.platform === 'win32' && chrome && chrome.pid) {
+      require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    } else if (chrome) {
+      chrome.kill('SIGKILL');
+    }
+  } catch (_) { try { chrome.kill(); } catch (_) {} }
 }
 
 module.exports = {
   SCRIPTS, ROOT, APP, APP_URL, ADHAN, OUTPUT, LOGS, SCREENSHOTS, PROFILES, CHROME,
-  ensureDir, profileDir,
+  ensureDir, profileDir, cleanupProfiles, stopChrome,
 };

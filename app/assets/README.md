@@ -17,14 +17,14 @@ from a CDN or Google Fonts.
 | `js/i18n.js` | **Generated** translation bundle (`window.SALAH_I18N`) | Built from `SCRIPTS/src/i18n/*.json` by `SCRIPTS/tools/build-i18n.js` — do not edit by hand |
 | `css/fonts.css` | `@font-face` declarations rewritten to local `../fonts/` URLs | Google Fonts CSS for 7 Noto families (variable weights, all subsets) |
 | `fonts/noto-*.woff2` | Self-hosted Noto fonts (30 files, 1,490,156 bytes): Noto Sans 300–700, Noto Sans Arabic 400–700, Noto Naskh Arabic 400–700, Noto Nastaliq Urdu 400–700, Noto Sans Bengali 400–700, Noto Sans Devanagari 400–700, Noto Sans Thai 400–700 | Latin/Cyrillic/Greek/Vietnamese, Arabic/math/symbols, Bengali, Devanagari and Thai subsets |
-| `img/favicon.svg`, `img/pattern.svg`, `img/select-chevron.svg` | Favicon, background pattern and custom select chevron | Extracted from former inline data URIs in `index.html` |
+| `img/favicon.svg`, `img/pattern.svg`, `img/select-chevron.svg`, `img/select-chevron-light.svg` | Favicon, background pattern and dark/light select chevrons | Extracted from former inline data URIs in `index.html`; light chevron added for the light theme |
 | `licenses/*` | 10 upstream license texts: Adhan.js, Alpine.js, Tailwind CSS and OFL texts for all 7 Noto families | Keep with redistributed assets |
 | `manifest.json` | Integrity manifest: `path`, `bytes`, `sha256` and `source` for every file above | Regenerated/updated by the asset and i18n build tools |
 
 `assets/README.md` and `assets/manifest.json` themselves are not listed in the manifest.
-There are currently **48 manifest files / 2,539,622 bytes** (30 font files, 4 JS bundles, 3 SVGs,
-`fonts.css`, 10 licenses). The generated translation bundle (`js/i18n.js`, 528,765 bytes; 30
-languages × 276 keys) is rebuilt whenever translations change. The root
+There are currently **49 manifest files / 2,542,901 bytes** (30 font files, 4 JS bundles, 4 SVGs,
+`fonts.css`, 10 licenses). The generated translation bundle (`js/i18n.js`, 531,833 bytes; 30
+languages × 277 keys) is rebuilt whenever translations change. The root
 `manifest.webmanifest` and `sw.js` provide the installable/offline app shell for http(s) hosting.
 
 ## Manifest and integrity checks

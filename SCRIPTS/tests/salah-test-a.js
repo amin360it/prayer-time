@@ -2,7 +2,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { CHROME, APP_URL: URL_APP, profileDir } = require('../lib/paths');
+const { CHROME, APP_URL: URL_APP, profileDir, stopChrome } = require('../lib/paths');
 const adhan = require('../lib/adhan.umd.min.js');
 
 const PORT = 9341;
@@ -254,35 +254,80 @@ function refTimes(loc, dateParts, meta, opts) {
   check('30-day ranges equal start – end (Isha ends at next day Fajr)', s.rowOk && s.r0.isha.endsWith(s.r1fajr), { r0: s.r0, r1fajr: s.r1fajr });
 
   const tabsUi = await page.evaluate(`(async () => {
-    const d = ${D}; d.tab = 'five';
+    const d = ${D};
     await new Promise(r => setTimeout(r, 90));
     const vis = id => document.getElementById(id).offsetParent !== null;
+    const tabName = () => { const el = document.querySelector('[role=tab].is-active'); return el ? el.textContent.trim() : ''; };
     const r = {
       tabs: [...document.querySelectorAll('[role=tab]')].map(b => b.textContent.trim()).join('|'),
+      active: tabName(),
       five: vis('panel-five'), other: vis('panel-other'), days: vis('panel-30days'),
-      fiveCards: [...document.querySelectorAll('#panel-five .prayer-card')].filter(e => e.offsetParent !== null).length,
-      fiveRows: [...document.querySelectorAll('#panel-five .prayer-card .window-row')].filter(e => e.offsetParent !== null).length,
+      tabsInHero: !!document.querySelector('.hero [role=tablist]'),
+      tabsInPrayerSection: !!document.querySelector('section[aria-labelledby="today-heading"] [role=tablist]'),
+      tabsAfterHero: (() => { const tl = document.querySelector('[role=tablist]'); const hero = document.querySelector('.hero'); return !!(tl && hero && (hero.compareDocumentPosition(tl) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
+      heroStripInHero: !!document.querySelector('.hero #hero-times-strip'),
+      heroStripAtTop: (() => { const s = document.getElementById('hero-times-strip'); const h = document.getElementById('next-prayer-heading'); return !!(s && h && (s.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
+      nowNextAtTop: (() => { const badge = document.querySelector('.hero .live-dot'); const s = document.getElementById('hero-times-strip'); return !!(badge && s && (badge.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
+      heroDecorCount: document.querySelectorAll('.hero .pointer-events-none').length,
+      heroChips: [...document.querySelectorAll('#hero-times-strip .today-chip')].map(c => c.querySelector('.today-chip-name').textContent.trim()),
+      heroStrips: document.querySelectorAll('.hero .hero-strip').length,
+      oldStrips: document.querySelectorAll('#hero-other-strip, .hero .today-strip, .hero .other-strip').length,
+      heroCurrent: [...document.querySelectorAll('#hero-times-strip .today-chip.is-current .today-chip-name')].map(e => e.textContent.trim()),
+      otherCurrent: d.otherTimes.filter(o => o.isNow).map(o => o.name),
+      fiveCurrent: d.fivePrayers.filter(p => p.isCurrent).map(p => p.name),
+      heroNext: [...document.querySelectorAll('#hero-times-strip .today-chip.is-next .today-chip-name')].map(e => e.textContent.trim()),
+      otherNext: d.otherTimes.filter(o => o.isNext).map(o => o.name),
+      fiveNext: d.fivePrayers.filter(p => d.hero.next && d.hero.next.key === p.key && !p.passed && !p.isCurrent).map(p => p.name),
+      heroNowNames: [...document.querySelectorAll('#hero-times-strip .today-chip')].filter(c => c.querySelector('.badge-now')).map(c => c.querySelector('.today-chip-name').textContent.trim()),
+      heroNextNames: [...document.querySelectorAll('#hero-times-strip .today-chip')].filter(c => c.querySelector('.badge-next')).map(c => c.querySelector('.today-chip-name').textContent.trim()),
+      nowBadgeTexts: [...document.querySelectorAll('#hero-times-strip .chip-badge.badge-now')].map(b => b.textContent.trim()),
+      nextBadgeTexts: [...document.querySelectorAll('#hero-times-strip .chip-badge.badge-next')].map(b => b.textContent.trim())
+    };
+    r.default = {
+      other: vis('panel-other'), five: vis('panel-five'), days: vis('panel-30days'),
+      cards: [...document.querySelectorAll('#panel-other .extra-card')].filter(e => e.offsetParent !== null).length,
+      boxes: [...document.querySelectorAll('#panel-other .extra-card .time-box')].filter(e => e.offsetParent !== null).length,
+      labels: [...document.querySelectorAll('#panel-other .extra-card .window-label')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join(','),
+      basedOn: vis('based-on-bar')
+    };
+    document.getElementById('tab-five').click(); await new Promise(r => setTimeout(r, 110));
+    r.fiveView = {
+      five: vis('panel-five'), other: vis('panel-other'), days: vis('panel-30days'),
+      cards: [...document.querySelectorAll('#panel-five .prayer-card')].filter(e => e.offsetParent !== null).length,
+      rows: [...document.querySelectorAll('#panel-five .prayer-card .window-row')].filter(e => e.offsetParent !== null).length,
       labels: [...document.querySelectorAll('#panel-five .prayer-card .window-label')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join(','),
-      basedOn: vis('based-on-bar'), active: document.querySelector('[role=tab].is-active').textContent.trim()
+      basedOn: vis('based-on-bar'), active: tabName()
     };
     const first = document.querySelector('#panel-five .prayer-card');
     r.firstCard = first ? first.textContent.replace(/\\s+/g, ' ').trim() : '';
-    document.getElementById('tab-other').click(); await new Promise(r => setTimeout(r, 110));
-    r.afterOther = { other: vis('panel-other'), five: vis('panel-five'), days: vis('panel-30days'), cards: [...document.querySelectorAll('#panel-other .extra-card')].filter(e => e.offsetParent !== null).length, boxes: [...document.querySelectorAll('#panel-other .extra-card .time-box')].filter(e => e.offsetParent !== null).length, labels: [...document.querySelectorAll('#panel-other .extra-card .window-label')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join(','), active: document.querySelector('[role=tab].is-active').textContent.trim(), basedOn: vis('based-on-bar') };
     document.getElementById('tab-30days').click(); await new Promise(r => setTimeout(r, 110));
-    r.afterDays = { days: vis('panel-30days'), other: vis('panel-other'), five: vis('panel-five'), rows: document.querySelectorAll('.times-days tbody tr').length, head: [...document.querySelectorAll('.times-days thead th')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).join('|'), firstRow: [...document.querySelectorAll('.times-days tbody tr')[0].querySelectorAll('td')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).join('|'), basedOn: vis('based-on-bar'), active: document.querySelector('[role=tab].is-active').textContent.trim() };
-    document.getElementById('tab-five').click(); await new Promise(r => setTimeout(r, 90));
-    r.backActive = document.querySelector('[role=tab].is-active').textContent.trim();
+    r.afterDays = { days: vis('panel-30days'), other: vis('panel-other'), five: vis('panel-five'), rows: document.querySelectorAll('.times-days tbody tr').length, head: [...document.querySelectorAll('.times-days thead th')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).join('|'), firstRow: [...document.querySelectorAll('.times-days tbody tr')[0].querySelectorAll('td')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).join('|'), basedOn: vis('based-on-bar'), active: tabName() };
+    document.getElementById('tab-other').click(); await new Promise(r => setTimeout(r, 90));
+    r.backActive = tabName();
     return r;
   })()`);
-  check('tabs are "5 Prayers | Other | 30 days" with 5 Prayers active by default', tabsUi.tabs === '5 Prayers|Other|30 days' && tabsUi.active === '5 Prayers' && tabsUi.five && !tabsUi.other && !tabsUi.days, tabsUi);
-  check('5 Prayers tab renders 5 cards, each with Starts + Ends rows (10 rows)', tabsUi.fiveCards === 5 && tabsUi.fiveRows === 10 && tabsUi.labels === 'Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends', { cards: tabsUi.fiveCards, rows: tabsUi.fiveRows, labels: tabsUi.labels });
+  check('tabs sit below the hero in the prayer-times section and read "Other | 5 Prayers | 30 days" with Other active by default', tabsUi.tabs === 'Other|5 Prayers|30 days' && tabsUi.active === 'Other' && !tabsUi.tabsInHero && tabsUi.tabsInPrayerSection && tabsUi.tabsAfterHero && tabsUi.default.other && !tabsUi.default.five && !tabsUi.default.days, tabsUi);
+  const expHeroNames = ['Imsak', 'Fajr', 'Sunrise', 'Duha / Ishraq', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', 'Night & Islamic midnight', 'Witr'];
+  if (tabsUi.heroChips.includes('Tarawih')) expHeroNames.push('Tarawih');
+  expHeroNames.push('Tahajjud / Qiyam');
+  const expCurNames = [...new Set([...tabsUi.otherCurrent, ...tabsUi.fiveCurrent])].sort();
+  const expNextNames = [...new Set([...tabsUi.otherNext, ...tabsUi.fiveNext])].sort();
+  check('hero shows Now/Next summary and one combined Other + 5-prayer strip at the top (no background moon) with Now/Next badges matching current/next flags',
+    tabsUi.heroStrips === 1 && tabsUi.oldStrips === 0 && tabsUi.heroStripInHero && tabsUi.heroStripAtTop && tabsUi.nowNextAtTop && tabsUi.heroDecorCount === 0 && tabsUi.heroChips.join('|') === expHeroNames.join('|') &&
+    [...tabsUi.heroCurrent].sort().join('|') === expCurNames.join('|') &&
+    [...tabsUi.heroNext].sort().join('|') === expNextNames.join('|') &&
+    [...tabsUi.heroNowNames].sort().join('|') === [...tabsUi.heroCurrent].sort().join('|') &&
+    [...tabsUi.heroNextNames].sort().join('|') === [...tabsUi.heroNext].sort().join('|') &&
+    tabsUi.nowBadgeTexts.length === tabsUi.heroCurrent.length && tabsUi.nowBadgeTexts.every(t => t === 'Now') &&
+    tabsUi.nextBadgeTexts.length === tabsUi.heroNext.length && tabsUi.nextBadgeTexts.every(t => t === 'Next'),
+    { chips: tabsUi.heroChips, exp: expHeroNames, cur: [tabsUi.heroCurrent, expCurNames], next: [tabsUi.heroNext, expNextNames], now: [tabsUi.heroNowNames, tabsUi.nowBadgeTexts], nxt: [tabsUi.heroNextNames, tabsUi.nextBadgeTexts] });
+  check('Other tab renders 6 cards with 12 start/end boxes, Based on bar visible', tabsUi.default.other && !tabsUi.default.five && !tabsUi.default.days && tabsUi.default.cards === 6 && tabsUi.default.boxes === 12 && tabsUi.default.labels === 'Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends' && tabsUi.default.basedOn, tabsUi.default);
+  check('5 Prayers tab renders 5 cards, each with Starts + Ends rows (10 rows)', tabsUi.fiveView.five && !tabsUi.fiveView.other && !tabsUi.fiveView.days && tabsUi.fiveView.cards === 5 && tabsUi.fiveView.rows === 10 && tabsUi.fiveView.labels === 'Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends' && tabsUi.fiveView.active === '5 Prayers' && tabsUi.fiveView.basedOn, tabsUi.fiveView);
   check('first card shows name, Arabic and both times', /Fajr/.test(tabsUi.firstCard) && /Starts/.test(tabsUi.firstCard) && /Ends/.test(tabsUi.firstCard) && /AM|PM/.test(tabsUi.firstCard), tabsUi.firstCard);
-  check('Other tab renders 6 cards with 12 start/end boxes, Based on bar visible', tabsUi.afterOther.other && !tabsUi.afterOther.five && !tabsUi.afterOther.days && tabsUi.afterOther.cards === 6 && tabsUi.afterOther.boxes === 12 && tabsUi.afterOther.active === 'Other' && tabsUi.afterOther.basedOn, tabsUi.afterOther);
   const dayHeads = tabsUi.afterDays.head.split('|');
   check('30 days tab renders 30 rows with start–end headers (to Sunrise/Asr/Maghrib/Isha/Fajr)', tabsUi.afterDays.days && !tabsUi.afterDays.other && !tabsUi.afterDays.five && tabsUi.afterDays.rows === 30 && dayHeads.length === 6 && dayHeads[1] === 'Fajr to Sunrise' && dayHeads[2] === 'Dhuhr to Asr' && dayHeads[3] === 'Asr to Maghrib' && dayHeads[4] === 'Maghrib to Isha' && dayHeads[5] === 'Isha to Fajr', tabsUi.afterDays.head);
   check('30 days first row cells show "start – end" windows; Based on bar hidden', (tabsUi.afterDays.firstRow.match(/ – /g) || []).length === 5 && /Fajr|Dec|Today/.test(tabsUi.afterDays.firstRow) && !tabsUi.afterDays.basedOn && tabsUi.afterDays.active === '30 days', tabsUi.afterDays.firstRow);
-  check('clicking back to 5 Prayers reactivates it', tabsUi.backActive === '5 Prayers', tabsUi.backActive);
+  check('clicking back to Other reactivates it', tabsUi.backActive === 'Other', tabsUi.backActive);
 
   // 3e. Comparison table has been removed from the UI
   const removedTable = await page.evaluate(`(() => { const d = ${D}; return { hasComparison: 'comparison' in d, hasVariance: 'variance' in d, heading: !!document.getElementById('methods-heading'), methodsTable: document.querySelectorAll('.times-methods').length, methodCount: d.methods.length }; })()`);
@@ -380,7 +425,7 @@ function refTimes(loc, dateParts, meta, opts) {
   await page.send('Page.reload'); await sleep(300); await waitReady(page);
   const restored = await page.evaluate(`(() => { const d = ${D}; return { settings: JSON.parse(JSON.stringify(d.settings)), methodCustomized: d.methodCustomized, loc: JSON.parse(JSON.stringify(d.location)), cards: d.prayerCards.map(p => p.time), summary: d.methodSummary, method: d.settings.method, label: d.methodInfo.label, adjValues: [...document.querySelectorAll('.drawer-body section')].find(s => s.textContent.includes('Fine adjustments')).querySelectorAll('input') ? [...[...document.querySelectorAll('.drawer-body section')].find(s => s.textContent.includes('Fine adjustments')).querySelectorAll('input')].map(i => i.value) : null, customShown: !!(document.querySelector('#custom-fajr') && document.querySelector('#custom-fajr').offsetParent !== null) }; })()`);
   console.log('   restored after reload:', JSON.stringify(restored.settings));
-  const expSettings = { method: 'Custom', madhab: 'hanafi', highLatitudeRule: 'seventh', shafaq: 'ahmer', hour12: false, showSeconds: true, adjustments: { fajr: -7, sunrise: 2, dhuhr: 3, asr: -4, maghrib: 5, isha: 6 }, customFajr: 14.5, customIsha: 13.2, lang: 'en', countryCode: '', onboarded: false };
+  const expSettings = { method: 'Custom', madhab: 'hanafi', highLatitudeRule: 'seventh', shafaq: 'ahmer', hour12: false, showSeconds: true, adjustments: { fajr: -7, sunrise: 2, dhuhr: 3, asr: -4, maghrib: 5, isha: 6 }, customFajr: 14.5, customIsha: 13.2, lang: 'en', countryCode: '', onboarded: false, theme: 'dark' };
   check('ALL custom settings restored identically after reload', JSON.stringify({ ...restored.settings }) === JSON.stringify(expSettings), restored.settings);
   check('methodCustomized restored as true', restored.methodCustomized === true);
   check('restored method label + summary', restored.label === 'Custom angles' && restored.summary === 'Fajr 14.5° · Isha 13.2°', { label: restored.label, summary: restored.summary });
@@ -599,6 +644,14 @@ function refTimes(loc, dateParts, meta, opts) {
     };
     out.en = en;
     d.setCountry('BD'); await tick(160);
+    out.bdCountryOnly = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      tabs: [...document.querySelectorAll('[role=tab]')].map(x => norm(x.textContent)),
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null')
+    };
+    d.setLanguage('bn'); await tick(180);
     const bdSel = getComputedStyle(document.querySelector('#country-select'));
     const langSel = document.querySelector('#lang-select');
     const cSel = document.querySelector('#country-select');
@@ -623,6 +676,14 @@ function refTimes(loc, dateParts, meta, opts) {
       storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
     };
     d.setCountry('SA'); await tick(180);
+    out.saCountryOnly = {
+      lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
+      loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone, source: d.location.source },
+      htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
+      tabs: [...document.querySelectorAll('[role=tab]')].map(x => norm(x.textContent)),
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null')
+    };
+    d.setLanguage('ar'); await tick(180);
     const cSelStyle = getComputedStyle(document.querySelector('#country-select'));
     out.sa = {
       lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, methodCustomized: d.methodCustomized,
@@ -662,13 +723,17 @@ function refTimes(loc, dateParts, meta, opts) {
   })()`);
   check('language list has 30 languages: English first, Bengali second, 4 RTL (ar, fa, ps, ur)', i18n.languages.length === 30 && i18n.firstTwo[0] === 'en' && i18n.firstTwo[1] === 'bn' && i18n.rtlCodes.sort().join(',') === 'ar,fa,ps,ur' && i18n.languages.every(l => l.native && l.code), { count: i18n.languages.length, firstTwo: i18n.firstTwo, rtl: i18n.rtlCodes });
   check('country selector covers 197 countries plus Auto (198 options); language select has 30', i18n.countries === 197 && ['BD', 'SA', 'XK', 'PS', 'TW', 'VA', 'EH'].every(c => i18n.countryCodes.includes(c)) && i18n.bd.countryOptions === 198 && i18n.bd.langOptions === 30, { count: i18n.countries, bdOpts: { country: i18n.bd.countryOptions, lang: i18n.bd.langOptions } });
+  const bdC = i18n.bdCountryOnly;
+  check('selecting Bangladesh updates country/location/capital/default method only (keeps explicit English, LTR and persists)', bdC.lang === 'en' && bdC.countryCode === 'BD' && bdC.method === 'Karachi' && bdC.methodCustomized === false && bdC.loc.name === 'Dhaka' && bdC.loc.country === 'Bangladesh' && bdC.loc.timezone === 'Asia/Dhaka' && bdC.loc.source === 'country' && bdC.htmlLang === 'en' && bdC.htmlDir === 'ltr' && bdC.title === i18n.en.title && bdC.tabs.join('|') === i18n.en.tabs.join('|') && bdC.stored && bdC.stored.lang === 'en' && bdC.stored.countryCode === 'BD' && bdC.stored.method === 'Karachi' && bdC.stored.methodCustomized === false, bdC);
   const bd = i18n.bd;
-  check('selecting Bangladesh applies bn, Dhaka, Asia/Dhaka, Karachi default and persists', bd.lang === 'bn' && bd.countryCode === 'BD' && bd.method === 'Karachi' && bd.methodCustomized === false && bd.loc.name === 'Dhaka' && bd.loc.country === 'Bangladesh' && bd.loc.timezone === 'Asia/Dhaka' && bd.loc.source === 'country' && bd.stored && bd.stored.lang === 'bn' && bd.stored.countryCode === 'BD' && bd.stored.method === 'Karachi' && bd.stored.methodCustomized === false && bd.storedLoc && bd.storedLoc.name === 'Dhaka' && bd.storedLoc.source === 'country', bd);
-  check('Bengali UI: html lang/title/tabs/headings localized; method name stays English, note localized', bd.htmlLang === 'bn' && bd.htmlDir === 'ltr' && bd.computedDir === 'ltr' && bd.title === 'সালাহ টাইমস — নামাজের সময়, কিবলা এবং প্রতিটি গণনা পদ্ধতি' && bd.brandTagline === 'নামাজ ও কিবলা' && bd.tabs.join('|') === '5 নামাজ|অন্যান্য|30 দিন' && bd.qibla === 'কিবলার দিক' && bd.sun === 'সূর্য ও দিনের আলো' && bd.prayer === 'নামাজের সময়' && bd.methodLabel === i18n.en.methodLabel && bd.methodRegion === i18n.en.methodRegion && bd.methodNote !== i18n.en.methodNote && /[\u0980-\u09FF]/.test(bd.methodNote) && bd.heroName === bd.domHeroName && /[\u0980-\u09FF]/.test(bd.domHeroName), { title: bd.title, tabs: bd.tabs, methodLabel: bd.methodLabel, note: bd.methodNote });
+  check('explicit Bengali language selection keeps Bangladesh/Dhaka/Asia/Dhaka/Karachi and persists language', bd.lang === 'bn' && bd.countryCode === 'BD' && bd.method === 'Karachi' && bd.methodCustomized === false && bd.loc.name === 'Dhaka' && bd.loc.country === 'Bangladesh' && bd.loc.timezone === 'Asia/Dhaka' && bd.loc.source === 'country' && bd.stored && bd.stored.lang === 'bn' && bd.stored.countryCode === 'BD' && bd.stored.method === 'Karachi' && bd.stored.methodCustomized === false && bd.storedLoc && bd.storedLoc.name === 'Dhaka' && bd.storedLoc.source === 'country', bd);
+  check('Bengali UI: html lang/title/tabs/headings localized; method name stays English, note localized', bd.htmlLang === 'bn' && bd.htmlDir === 'ltr' && bd.computedDir === 'ltr' && bd.title === 'সালাহ টাইমস — নামাজের সময়, কিবলা এবং প্রতিটি গণনা পদ্ধতি' && bd.brandTagline === 'নামাজ ও কিবলা' && bd.tabs.join('|') === 'অন্যান্য|5 নামাজ|30 দিন' && bd.qibla === 'কিবলার দিক' && bd.sun === 'সূর্য ও দিনের আলো' && bd.prayer === 'নামাজের সময়' && bd.methodLabel === i18n.en.methodLabel && bd.methodRegion === i18n.en.methodRegion && bd.methodNote !== i18n.en.methodNote && /[\u0980-\u09FF]/.test(bd.methodNote) && bd.heroName === bd.domHeroName && /[\u0980-\u09FF]/.test(bd.domHeroName), { title: bd.title, tabs: bd.tabs, methodLabel: bd.methodLabel, note: bd.methodNote });
   check('Bengali Other times, references, hero/next labels and 30-day rows are localized', bd.extras.length === 4 && bd.extras.every(x => /[\u0980-\u09FF]/.test(x)) && Object.keys(bd.otherByKey).join(',') === 'imsak,sunrise,duha,night,witr,tahajjud' && Object.values(bd.otherByKey).every(x => /[\u0980-\u09FF]/.test(x.name) && x.start && x.end && x.start !== '—' && x.end !== '—' && /[\u0980-\u09FF]/.test(x.startRef) && /[\u0980-\u09FF]/.test(x.endRef)) && bd.today && /[\u0980-\u09FF]/.test(bd.today.day) && /[\u0980-\u09FF]/.test(bd.today.weekday) && (/ – /.test(bd.today.ranges.fajr) && / – /.test(bd.today.ranges.isha)), { other: bd.otherByKey, today: bd.today });
   check('Bengali Intl dates/clock use Latin digits and localize Gregorian/Hijri dates', bd.gregorian !== i18n.en.gregorian && bd.hijri !== i18n.en.hijri && /[\u0980-\u09FF]/.test(bd.gregorian) && /[\u0980-\u09FF]/.test(bd.hijri) && [bd.clock, bd.gregorian, bd.hijri].every(s => /[0-9]/.test(s) && !/[\u09E6-\u09EF]/.test(s)), { clock: bd.clock, greg: bd.gregorian, hijri: bd.hijri });
+  const saC = i18n.saCountryOnly;
+  check('selecting Saudi Arabia updates country/location/capital/UmmAlQura only (explicit Bengali and LTR stay)', saC.lang === 'bn' && saC.countryCode === 'SA' && saC.method === 'UmmAlQura' && saC.methodCustomized === false && saC.loc.name === 'Riyadh' && saC.loc.country === 'Saudi Arabia' && saC.loc.timezone === 'Asia/Riyadh' && saC.loc.source === 'country' && saC.htmlLang === 'bn' && saC.htmlDir === 'ltr' && saC.title === bd.title && saC.tabs.join('|') === bd.tabs.join('|') && saC.stored && saC.stored.lang === 'bn' && saC.stored.countryCode === 'SA' && saC.stored.method === 'UmmAlQura', saC);
   const sa = i18n.sa;
-  check('selecting Saudi Arabia applies ar, Riyadh, Asia/Riyadh, UmmAlQura, RTL and persists', sa.lang === 'ar' && sa.countryCode === 'SA' && sa.method === 'UmmAlQura' && sa.methodCustomized === false && sa.loc.name === 'Riyadh' && sa.loc.country === 'Saudi Arabia' && sa.loc.timezone === 'Asia/Riyadh' && sa.loc.source === 'country' && sa.htmlLang === 'ar' && sa.htmlDir === 'rtl' && sa.computedDir === 'rtl' && sa.bodyDir === 'rtl' && /[\u0600-\u06FF]/.test(sa.title) && /[\u0600-\u06FF]/.test(sa.brandTagline) && sa.stored.lang === 'ar' && sa.stored.countryCode === 'SA' && sa.stored.method === 'UmmAlQura' && sa.storedLoc.name === 'Riyadh' && sa.storedLoc.source === 'country', { lang: sa.lang, loc: sa.loc, dir: sa.htmlDir, stored: sa.stored });
+  check('explicit Arabic language selection applies ar/RTL with Saudi Arabia/Riyadh/UmmAlQura and persists', sa.lang === 'ar' && sa.countryCode === 'SA' && sa.method === 'UmmAlQura' && sa.methodCustomized === false && sa.loc.name === 'Riyadh' && sa.loc.country === 'Saudi Arabia' && sa.loc.timezone === 'Asia/Riyadh' && sa.loc.source === 'country' && sa.htmlLang === 'ar' && sa.htmlDir === 'rtl' && sa.computedDir === 'rtl' && sa.bodyDir === 'rtl' && /[\u0600-\u06FF]/.test(sa.title) && /[\u0600-\u06FF]/.test(sa.brandTagline) && sa.stored.lang === 'ar' && sa.stored.countryCode === 'SA' && sa.stored.method === 'UmmAlQura' && sa.storedLoc.name === 'Riyadh' && sa.storedLoc.source === 'country', { lang: sa.lang, loc: sa.loc, dir: sa.htmlDir, stored: sa.stored });
   check('Arabic UI localizes tabs/headings/note, keeps method name English and uses ASCII digits', sa.tabs.length === 3 && sa.tabs.every(t => /[\u0600-\u06FF]/.test(t)) && sa.tabs.join('|') !== i18n.en.tabs.join('|') && sa.qibla !== i18n.en.qibla && /[\u0600-\u06FF]/.test(sa.qibla) && sa.methodLabel === 'Umm al-Qura, Makkah' && sa.methodRegion === 'Saudi Arabia' && /[\u0600-\u06FF]/.test(sa.methodNote) && sa.gregorian !== i18n.en.gregorian && sa.hijri !== i18n.en.hijri && [sa.clock, sa.gregorian, sa.hijri, sa.timeSample].every(s => /[0-9]/.test(s) && !/[\u0660-\u0669\u06F0-\u06F9]/.test(s)), { tabs: sa.tabs, qibla: sa.qibla, method: [sa.methodLabel, sa.methodRegion], clock: sa.clock, sample: sa.timeSample });
   check('RTL mirrors select chevron', sa.selectDir === 'rtl' && sa.selectBgPos !== bd.selectBgPos, { ltrBg: bd.selectBgPos, rtlBg: sa.selectBgPos });
   const ur = i18n.ur;
@@ -726,12 +791,37 @@ function refTimes(loc, dateParts, meta, opts) {
     await new Promise(r => setTimeout(r, 150));
   })()`);
 
+  /* Light / dark mode: toggle, persistence, reload restore, then back to default dark */
+  const themeOn = await page.evaluate(`(async () => {
+    const d = ${D};
+    d.toggleTheme();
+    await new Promise(r => setTimeout(r, 100));
+    return {
+      isLight: d.isLight, cls: document.documentElement.classList.contains('light'),
+      meta: document.getElementById('theme-color-meta').content,
+      bg: getComputedStyle(document.body).backgroundColor,
+      stored: JSON.parse(localStorage.getItem('salah.settings.v1')).theme,
+      pressed: document.querySelector('header button[aria-pressed]').getAttribute('aria-pressed')
+    };
+  })()`);
+  check('light mode toggles html.light, meta theme-color and persists theme=light', themeOn.isLight && themeOn.cls && themeOn.meta === '#eef5f1' && themeOn.bg === 'rgb(238, 245, 241)' && themeOn.stored === 'light' && themeOn.pressed === 'true', themeOn);
+  await page.send('Page.reload'); await sleep(400); await waitReady(page);
+  const themeReload = await page.evaluate(`(() => { const d = ${D}; return { isLight: d.isLight, cls: document.documentElement.classList.contains('light'), stored: JSON.parse(localStorage.getItem('salah.settings.v1')).theme, pressed: document.querySelector('header button[aria-pressed]').getAttribute('aria-pressed') }; })()`);
+  check('light mode survives reload', themeReload.isLight && themeReload.cls && themeReload.stored === 'light' && themeReload.pressed === 'true', themeReload);
+  const themeOff = await page.evaluate(`(async () => {
+    const d = ${D};
+    d.toggleTheme();
+    await new Promise(r => setTimeout(r, 100));
+    return { isLight: d.isLight, cls: document.documentElement.classList.contains('light'), meta: document.getElementById('theme-color-meta').content, stored: JSON.parse(localStorage.getItem('salah.settings.v1')).theme, pressed: document.querySelector('header button[aria-pressed]').getAttribute('aria-pressed') };
+  })()`);
+  check('dark mode toggle restores default dark theme and persists', !themeOff.isLight && !themeOff.cls && themeOff.meta === '#04100d' && themeOff.stored === 'dark' && themeOff.pressed === 'false', themeOff);
+
   console.log('\n== Runtime errors (page 1) ==');
   console.log(page.errors.length ? page.errors.join('\n') : '  none');
   if (page.errors.length) failures += page.errors.length;
 
   console.log('\n===== RESULT: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' FAILURE(S)') + ' =====');
   page.ws.close();
-  try { chrome.kill(); } catch (e) {}
+  try { stopChrome(chrome); } catch (e) {}
   setTimeout(() => process.exit(failures ? 1 : 0), 500);
-})().catch(async (e) => { console.error('TEST HARNESS ERROR', e); try { chrome.kill(); } catch (_) {} setTimeout(() => process.exit(2), 400); });
+})().catch(async (e) => { console.error('TEST HARNESS ERROR', e); try { stopChrome(chrome); } catch (_) {} setTimeout(() => process.exit(2), 400); });

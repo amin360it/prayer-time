@@ -1,7 +1,7 @@
 /* Probe new 5 Prayers / Other / 30 days tabs + screenshots */
 const { spawn } = require('child_process');
 const fs = require('fs'); const path = require('path');
-const { CHROME, APP_URL: URL_APP, SCREENSHOTS, profileDir } = require('../lib/paths');
+const { CHROME, APP_URL: URL_APP, SCREENSHOTS, profileDir, stopChrome } = require('../lib/paths');
 const PORT = 9351;
 const OUT = path.join(SCREENSHOTS, 'probe'); fs.mkdirSync(OUT, { recursive: true });
 const profile = profileDir('probe-tabs');
@@ -107,6 +107,6 @@ async function connect(t) {
       fs.writeFileSync(path.join(OUT, `w${W}-${sec ? 'sec' : 'nosec'}-${tab}.png`), Buffer.from(shot.data, 'base64'));
     }
   }
-  page.ws.close(); try { chrome.kill(); } catch (e) {}
+  page.ws.close(); try { stopChrome(chrome); } catch (e) {}
   setTimeout(() => process.exit(0), 300);
-})().catch(e => { console.error(e); try { chrome.kill(); } catch (_) {} setTimeout(() => process.exit(1), 300); });
+})().catch(e => { console.error(e); try { stopChrome(chrome); } catch (_) {} setTimeout(() => process.exit(1), 300); });

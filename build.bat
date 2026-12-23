@@ -20,11 +20,15 @@ echo [3/3] Verifying assets...
 node SCRIPTS\tools\verify-assets.js
 if errorlevel 1 goto :fail
 
+echo [clean] Removing temporary browser profiles...
+if exist "SCRIPTS\.profiles" rmdir /s /q "SCRIPTS\.profiles"
+
 echo.
 echo Build complete. Deploy the app\ folder.
 exit /b 0
 
 :fail
+if exist "SCRIPTS\.profiles" rmdir /s /q "SCRIPTS\.profiles"
 echo.
 echo BUILD FAILED.
 exit /b 1

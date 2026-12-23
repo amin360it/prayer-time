@@ -1,5 +1,5 @@
 const { spawn } = require('child_process');
-const { CHROME, APP_URL: URL_APP, profileDir } = require('../lib/paths');
+const { CHROME, APP_URL: URL_APP, profileDir, stopChrome } = require('../lib/paths');
 const PORT = 9352;
 const profile = profileDir('measure-days');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -42,6 +42,6 @@ async function connect(t) {
       console.log(W, name.padEnd(28), 'table=' + out.tableW, 'wrapSW=' + out.scrollW, 'wrapCW=' + out.clientW, out.scrollW <= out.clientW ? 'FITS' : 'scroll+' + (out.scrollW - out.clientW), 'font=' + out.font, 'cols=' + out.cols.join(','));
     }
   }
-  page.ws.close(); try { chrome.kill(); } catch (e) {}
+  page.ws.close(); try { stopChrome(chrome); } catch (e) {}
   setTimeout(() => process.exit(0), 300);
-})().catch(e => { console.error(e); try { chrome.kill(); } catch (_) {} setTimeout(() => process.exit(1), 300); });
+})().catch(e => { console.error(e); try { stopChrome(chrome); } catch (_) {} setTimeout(() => process.exit(1), 300); });

@@ -24,7 +24,10 @@ PowerShell tip: logs redirected with `*>` are UTF-16; read them with `Get-Conten
 viewer auto-detects it).
 
 - Every browser test starts its own headless Chrome on a unique CDP port with an ephemeral profile
-  under `SCRIPTS/.profiles/` (git-ignored) and loads `file:///.../index.html`.
+  under `SCRIPTS/.profiles/` (git-ignored) and loads `file:///.../index.html`. Shared helpers in
+  `lib/paths.js` track the profile directory created by each process, remove only that directory on
+  exit (removing `.profiles/` when empty — parallel-safe), and export `stopChrome()` to kill the
+  Chrome process tree so no files stay locked; `build.bat` removes `.profiles/` too.
 - `waitReady` in the suites deliberately forces English in memory (`d.settings.lang='en'`,
   `applyLanguage()`, `recalculate()`, closes onboarding without persisting) because those checks
   assert English UI strings. Keep that behaviour when editing existing tests. First-run suites use
@@ -85,10 +88,13 @@ Languages are metadata-driven from `SCRIPTS/src/i18n/languages.json`:
   required; sources restcountries + tz-lookup; mappings for method/language live in that tool).
   `build-countries.js` describes the format/columns; regenerate it, then paste/update the
   `COUNTRY_DATA` template literal in `index.html` (keep the exact pipe format and one row per line).
-- Country selection (`setCountry(code)` in the UI, `onbPreviewCountry(code)` in onboarding) applies
-  the row's capital coordinates, timezone, default method and language. `setCountry('')` clears
-  `countryCode`, persists, and triggers `autoLocate()`. Normal `applyLocation()` never changes the UI
-  language or `countryCode`.
+- Country selection applies only country-related state: `setCountry(code)` sets `countryCode`, the
+  country's capital coordinates, timezone and default method (`methodCustomized=false`), persists
+  and recalculates; `onbPreviewCountry(code)` previews only the default method (capital/timezone
+  info comes from `onbCountryInfo()`). **Neither ever changes the language, RTL or `onbLangTouched`**
+  — language and country are independent explicit choices. `setCountry('')` clears `countryCode`,
+  persists, and triggers `autoLocate()`. Normal `applyLocation()` never changes the UI language or
+  `countryCode`; location detection (IP/GPS) only detects location.
 - Do **not** translate method labels/regions (`localizedMethod()` localizes only `note`/`rule`), and
   keep country/language rows aligned with the 30 supported language codes in `languages.json`.
 - Tests to update when counts change: `salah-test-a.js` section 8 (197 countries / 198 onboarding
@@ -121,6 +127,28 @@ The hero view model is computed in `index.html` (search for `get currentSalah`, 
 - Preserve legacy getters (`currentPrayer`, `nextPrayer`, `previousPrayer`, `progress`,
   `countdown`, `heroProgress`, `heroCountdown`, `prayerCards`, `fivePrayers`, `otherTimes`,
   `extras`) and keep `heroProgress === hero.progress`, `heroCountdown === hero.countdown`.
+- The hero layout starts with a Now / Next salah summary and `#hero-times-strip` (`.hero-strip`) at
+  the top, then the current-prayer heading/content; the `Other | 5 Prayers | 30 days` tablist
+  (`role="tablist"`) sits **below `.hero` in the prayer-times section**; default `tab: 'other'`.
+  `#hero-times-strip` renders `heroGlance`: one combined row of `.today-chip` cells
+  in chronological order — Imsak, Fajr, Sunrise, Duha / Ishraq, Dhuhr, Asr, Maghrib, Isha, Night &
+  Islamic midnight, Witr, Tarawih (Ramadan only), Tahajjud / Qiyam. Other items use
+  `o.isNow`/`o.isNext`; prayer items use `p.isCurrent` and `hero.next.key === p.key` with
+  `!p.passed && !p.isCurrent`. Current/next chips carry `is-current`/`is-next` plus an explicit
+  `.chip-badge` (`badge-now`/`badge-next`, text `t('badgeNow')`/`t('badgeNext')`) rendered via a
+  nested `x-if` so inactive chips have no badge element. Keep the panel ids (`panel-other`,
+  `panel-five`, `panel-30days`) and test/audit expectations in sync if reordering. The hero has no
+  background moon/stars.
+- **Theme**: default dark; `settings.theme` (`'dark'`/`'light'`) is sanitized/persisted, applied by
+  `applyTheme()` (`html.light` class + `#theme-color-meta`), pre-applied by a head script, and
+  toggled from the header button (`themeToggle` key). Add light overrides inside the `html.light`
+  CSS block for new components or Tailwind color utilities, and keep the `select-chevron-light.svg`
+  asset in the manifest.
+- **Compass**: `.compass-label.n/e/s/w` positions live in CSS (11%/50%/89% + `translate(-50%,-50%)`);
+  `dialStyle` rotates `.compass-dial`, `labelStyle` only counter-rotates `.compass-label-text`, and
+  `.compass-ticks` lives inside `.compass-dial`. Never put `top/left/transform` for labels in inline
+  styles — Alpine's `:style` replaces them. Verify with the audit/probe compass geometries
+  (upright, inside, non-overlapping, tick centering via unrotated `ticks.offsetWidth/offsetHeight`).
 - When testing time-dependent UI in Chrome/CDP: call `d.stopClock(); d.now = new Date(...);
   d.recalculate();` and then **wait ~60–75 ms** before reading the DOM — Alpine renders the reactive
   bindings asynchronously. `salah-test-a.js` section 7 and `salah-i18n-probe.js` have full matrices
@@ -140,11 +168,14 @@ The hero view model is computed in `index.html` (search for `get currentSalah`, 
   `onbPreviewLang(code)`, `onbPreviewCountry(code)`, `onbCountryInfo()`, `onbCountryMethod()`,
   `finishOnboarding(useLocation)`, `skipOnboarding()`.
   - `onbPreviewLang` sets `onbLangTouched = true` and previews RTL/language live.
-  - `onbPreviewCountry` previews the country's language (sets `onbLangTouched = false`) and default
-    method, without applying the location until finish.
-  - `finishOnboarding(false)` uses the country's language unless the user touched the language
-    picker (manual pick wins); if a country is selected it applies that country's capital, timezone,
-    default method, `countryCode`, `methodCustomized=false`; persists everything and closes.
+  - `onbPreviewCountry` previews only the country's default method (plus `onbCountryInfo` capital /
+    timezone readout); it never touches `onbLang`, `settings.lang`, RTL or `onbLangTouched`.
+  - `finishOnboarding(false)` always uses the explicit language (`onbLang || settings.lang`), never a
+    country language; if a country is selected it applies that country's capital, timezone, default
+    method, `countryCode`, `methodCustomized=false`; persists everything and closes.
+  - Language and country are independent explicit choices; the hint keys `onbCountryHint` /
+    `countrySettingHint` state this in all 30 locales (edit `en.json` + locale JSONs, then rebuild
+    with `build-i18n.js`).
   - `finishOnboarding(true)` does the same, then sets `userChoseLocation=false` and calls
     `locateMe()` (GPS → reverse geocode, falling back to IP).
   - `skipOnboarding()` sets `onboarded=true`, persists and closes (keeping any auto-located fallback
@@ -195,12 +226,20 @@ The hero view model is computed in `index.html` (search for `get currentSalah`, 
 ## 8. Layout / RTL checks
 
 - `SCRIPTS/audit/salah-mobile-audit2.js` exercises 16 viewport widths (300–1440 px) across the three
-  tabs, sections, drawer and modals; it rewrites PNGs in `SCRIPTS/output/screenshots/audit/`.
-  If audit screenshots are tracked, restore them (`git checkout -- SCRIPTS/output/screenshots/audit`)
-  after a run unless you intend to commit new baselines.
+  tabs, hero tablist/combined strip, sections, drawer, modals and compass label/tick geometry at six
+  headings; it rewrites PNGs in `SCRIPTS/output/screenshots/audit/` (restore tracked baselines unless
+  updating them). `lib/paths.js` auto-removes the ephemeral `SCRIPTS/.profiles/` folder on exit.
 - RTL checks live in `salah-test-a.js` section 8 (desktop metrics + 390 px mobile drawer/select/sticky
-  date column) and `salah-i18n-probe.js` (visual screenshots `ar-desktop.png`, `ar-mobile.png` under
-  `SCRIPTS/output/screenshots/i18n/`, which is not tracked — delete or ignore after review).
+  date column), `salah-i18n-probe.js` (visual screenshots `ar-desktop.png`, `ar-mobile.png` under
+  `SCRIPTS/output/screenshots/i18n/`, which is not tracked — delete or ignore after review), and the
+  probe's `COMPASS_RTL` geometry block (labels upright/inside/non-overlapping at 5 headings).
+- The audit's hero check asserts the tablist is below the hero in the prayer-times section (order
+  Other → 5 Prayers → 30 days), the combined `.hero-strip` (`#hero-times-strip`) is at the top of
+  the hero with no background moon decoration, there is exactly one `.hero-strip`
+  with no old separate strips, it fits horizontally at every width, matches the chronological
+  `heroGlance` names, carries the expected `is-current`/`is-next` highlights and **Now**/**Next**
+  badge text, and keeps chip heights compact; keep these expectations updated if the hero layout
+  changes.
 - When adding a UI element on RTL, prefer logical utilities (`ms-`/`me-`/`start-`/`end-`,
   `text-start`) or add an `html[dir="rtl"]` override; test that `document.documentElement.dir`
   becomes `rtl` for `ar/ur/fa/ps` and returns to `ltr` for other languages, and that the page has

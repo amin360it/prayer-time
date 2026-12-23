@@ -1,8 +1,48 @@
 # TODOS.md — Open backlog
 
-Status as of 2026-12-22. The main hardening/i18n/onboarding work is complete (see
-[PROGRESS.md](PROGRESS.md) for verification results). The items below are known limitations or
-optional follow-ups, not blockers.
+Status as of 2026-12-23. The main hardening/i18n/onboarding work, UI/UX round 2, UI/UX round 3 and
+UI/UX round 4 are complete (see [PROGRESS.md](PROGRESS.md) for verification results). The items
+below are known limitations or optional follow-ups, not blockers.
+
+## Completed follow-up — UI/UX round 4 (top strip, tabs below, light/dark)
+
+- [x] Move the combined Other + 5-prayer mini chips strip to the top of the hero with a Now / Next salah summary and current/next highlights + Now/Next badges.
+- [x] Move the `Other | 5 Prayers | 30 days` tabs below the hero into the prayer-times section.
+- [x] Remove the background moon and star dots from the hero card.
+- [x] Add light and dark mode: header toggle, `settings.theme` persistence, pre-paint apply, `html.light` CSS overrides, light select chevron asset, `themeToggle` i18n key (277 keys, 0 fallbacks).
+- [x] Keep the location chip readable beside the extra header button (brand text from 430 px).
+- [x] Update test A, mobile audit, i18n probe (light screenshots/metrics), docs, bump `CACHE_VERSION` to `salah-times-v4`, rebuild `app/`.
+
+## Completed follow-up — UI/UX round 3 (combined hero strip)
+
+- [x] Combine the hero Other and Today 5-prayer strips into one chronological `#hero-times-strip` (`heroGlance`), removing the duplicate labels/rows.
+- [x] Show explicit Now/Next badge text on current/next hero chips (existing chip highlights retained; Tarawih in Ramadan included).
+- [x] Update test A, mobile audit and i18n probe for the combined strip/badges; bump `CACHE_VERSION`; rebuild `app/`; update docs.
+
+## Current task — UI/UX round 2 (complete)
+
+Nested checklist for the current request. Kept updated as work proceeded.
+
+- [x] **1. Hero, tabs & Other times**
+  - [x] Move the `Other / 5 Prayers / 30 days` tablist into the hero, before the hero content (Other first), keeping the existing visual design and panel/card markup.
+  - [x] Default to the first tab (`Other`) and keep `5 Prayers` / `30 days` fully functional; update accessible selected state and tests.
+  - [x] Show a compact **Other** times strip in the hero (reuse the existing chip design, highlight current/next Other items, include Tarawih in Ramadan).
+  - [x] Keep `Today` 5-prayer strip and the current-prayer / next-prayer hero content unchanged otherwise.
+  - [x] Update `salah-test-a.js`, `salah-mobile-audit2.js`, and `salah-i18n-probe.js` for the new tab order/default and hero Other strip.
+- [x] **2. Compass directions & angle marks**
+  - [x] Fix cardinal labels being displaced by Alpine's `:style` overriding inline `top/left` (move positions to CSS, keep rotation via Alpine).
+  - [x] Put angle tick marks inside the rotating dial so ticks and N/E/S/W stay aligned at every heading.
+  - [x] Verify labels are upright, inside the compass, non-overlapping, and correctly positioned with RTL; add audit/probe checks.
+- [x] **3. No auto language/country selection**
+  - [x] Location detection (IP/GPS) may still auto-detect location only; it must not change language or `countryCode`.
+  - [x] Country selection/preview must not auto-change language, RTL, or `onbLangTouched`; language and country are independent explicit choices.
+  - [x] Onboarding `Get started` uses the explicitly chosen language and only the manually chosen country; update UI hints and translations.
+  - [x] Update tests/probe to assert no automatic language/country selection and explicit language selection workflows.
+- [x] **4. Build, cleanup & docs**
+  - [x] Clean `SCRIPTS/.profiles/` automatically after browser scripts/build (`build.bat`, test/audit/probe script shutdown).
+  - [x] Rebuild `app/` and re-run `verify-assets.js`, test A, test B, mobile audit, and i18n/hero/RTL probe.
+  - [x] Inspect updated screenshots, restore tracked audit screenshots, remove temporary logs/probe screenshots.
+  - [x] Update `AGENTS.md` after implementation is done, plus `README.md`, `PROGRESS.md`, `TODOS.md`, `SKILLS.md`, and related docs.
 
 ## Known limitations
 

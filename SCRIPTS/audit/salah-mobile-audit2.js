@@ -2,7 +2,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { CHROME, APP_URL: URL_APP, SCREENSHOTS, profileDir } = require('../lib/paths');
+const { CHROME, APP_URL: URL_APP, SCREENSHOTS, profileDir, stopChrome } = require('../lib/paths');
 
 const PORT = 9348;
 const OUT = path.join(SCREENSHOTS, 'audit');
@@ -189,11 +189,56 @@ const AUDIT_TAB = (sec, tab) => `(async () => {
   const otherNote = panels.other ? [...document.querySelectorAll('#panel-other > p')].filter(vis).map(p => p.textContent.trim()) : [];
   const timeBoxesVisible = [...document.querySelectorAll('#panel-other .time-box')].filter(vis).length;
 
+  const heroEl = document.querySelector('.hero');
+  const heroTl = document.querySelector('section[aria-labelledby="today-heading"] [role=tablist]');
+  const heroH1 = document.getElementById('next-prayer-heading');
+  const heroStrip = document.getElementById('hero-times-strip');
+  const stripChips = heroStrip ? [...heroStrip.querySelectorAll('.today-chip')] : [];
+  const stripR = heroStrip ? heroStrip.getBoundingClientRect() : null;
+  const heroR = heroEl ? heroEl.getBoundingClientRect() : null;
+  const heroExpected = (() => {
+    const om = Object.create(null);
+    d.otherTimes.forEach(o => { om[o.key] = o; });
+    const pm = Object.create(null);
+    d.fivePrayers.forEach(p => { pm[p.key] = p; });
+    const order = ['imsak', 'fajr', 'sunrise', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'night', 'witr'];
+    if (om.tarawih) order.push('tarawih');
+    order.push('tahajjud');
+    const next = d.hero && d.hero.next;
+    return order.map(key => {
+      if (pm[key]) {
+        const p = pm[key];
+        return { name: p.name, cur: !!p.isCurrent, next: !!(next && next.key === key && !p.passed && !p.isCurrent) };
+      }
+      const o = om[key];
+      return o ? { name: o.name, cur: !!o.isNow, next: !!o.isNext } : null;
+    }).filter(Boolean);
+  })();
+  const hero = {
+    inHero: !!(heroEl && heroTl && heroEl.contains(heroTl)),
+    belowHero: !!(heroTl && heroEl && (heroEl.compareDocumentPosition(heroTl) & Node.DOCUMENT_POSITION_FOLLOWING) && heroTl.closest('section[aria-labelledby="today-heading"]')),
+    tabsText: heroTl ? [...heroTl.querySelectorAll('[role=tab]')].map(t => t.textContent.trim()).join('|') : '',
+    stripAtTop: !!(heroStrip && heroH1 && (heroStrip.compareDocumentPosition(heroH1) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    decorCount: heroEl ? heroEl.querySelectorAll('.pointer-events-none').length : 0,
+    stripVisible: vis(heroStrip),
+    stripFit: !!(stripR && heroR && stripR.left >= heroR.left - 0.8 && stripR.right <= heroR.right + 0.8),
+    stripScrolls: !!heroStrip && heroStrip.scrollWidth > heroStrip.clientWidth + 1,
+    singleStrip: !!heroEl && heroEl.querySelectorAll('.hero-strip').length === 1 && !document.getElementById('hero-other-strip') && !heroEl.querySelector('.today-strip, .other-strip'),
+    chipH: stripChips.map(c => Math.round(c.getBoundingClientRect().height)),
+    names: stripChips.map(c => c.querySelector('.today-chip-name').textContent.trim()),
+    expNames: heroExpected.map(x => x.name),
+    highlights: stripChips.map(c => ({ cur: c.classList.contains('is-current'), next: c.classList.contains('is-next') })),
+    expCur: heroExpected.map(x => x.cur),
+    expNext: heroExpected.map(x => x.next),
+    badges: stripChips.map(c => { const b = c.querySelector('.chip-badge'); return b ? b.textContent.trim() : ''; }),
+    expBadges: heroExpected.map(x => x.cur ? 'Now' : x.next ? 'Next' : '')
+  };
+
   return {
     vw, vh, tab: '${tab}', sec: ${sec}, docWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth, pageOverflow: document.documentElement.scrollWidth > vw + 0.5 || document.body.scrollWidth > vw + 0.5, badOverflow: badOverflow.slice(0, 6),
     hdr, panels, tabs, basedOn, activeTab: activeEl ? activeEl.textContent.trim() : '', selectedCount: tabs.filter(t => t.selected === 'true').length,
     five, fivePairOverlap, fiveCols, fiveNote,
-    other, otherPairOverlap, otherCols, otherNote, timeBoxesVisible
+    other, otherPairOverlap, otherCols, otherNote, timeBoxesVisible, hero
   };
 })()`;
 
@@ -246,6 +291,73 @@ const DAYS_MEASURE = `(() => {
     activeTab: (document.querySelector('[role=tab].is-active') || {}).textContent ? document.querySelector('[role=tab].is-active').textContent.trim() : '',
     sec: ${D}.settings.showSeconds
   };
+})()`;
+
+/* ---------------- Compass label / tick geometry audit ---------------- */
+const COMPASS_AUDIT = `(async () => {
+  const d = ${D};
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const compass = document.querySelector('.compass');
+  const dial = compass.querySelector('.compass-dial');
+  const ticks = compass.querySelector('.compass-dial .compass-ticks');
+  const centerEl = compass.querySelector('.compass-center');
+  const keys = ['n', 'e', 's', 'w'];
+  const labelEls = keys.map(k => compass.querySelector('.compass-label.' + k));
+  const textEls = keys.map(k => compass.querySelector('.compass-label.' + k + ' .compass-label-text'));
+  const mat = (el) => { const t = getComputedStyle(el).transform; if (!t || t === 'none') return [1, 0, 0, 1, 0, 0]; const m = t.match(/matrix\\(([^)]+)\\)/); return m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0]; };
+  const mul = (A, B) => [A[0]*B[0]+A[2]*B[1], A[1]*B[0]+A[3]*B[1], A[0]*B[2]+A[2]*B[3], A[1]*B[2]+A[3]*B[3], 0, 0];
+  const inter = (a, b) => !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5);
+  const orig = d.heading;
+  const out = { ticksInsideDial: !!ticks && ticks.parentElement === dial, headings: [], issues: [] };
+  for (const h of [0, 37, 90, 180, 243, 359]) {
+    const rad = h * Math.PI / 180;
+    d.heading = h;
+    for (let tries = 0; tries < 40; tries++) {
+      await wait(50);
+      const dm = mat(dial), txm = mat(textEls[0]);
+      if (Math.abs(dm[0] - Math.cos(-rad)) < 0.02 && Math.abs(dm[1] - Math.sin(-rad)) < 0.02 && Math.abs(dm[2] + Math.sin(-rad)) < 0.02 && Math.abs(dm[3] - Math.cos(-rad)) < 0.02 && Math.abs(txm[0] - 1) < 0.02 && Math.abs(txm[1]) < 0.02 && Math.abs(txm[2]) < 0.02 && Math.abs(txm[3] - 1) < 0.02) break;
+    }
+    const cr = compass.getBoundingClientRect();
+    const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2, side = cr.width;
+    const dm = mat(dial);
+    const dialOk = Math.abs(dm[0] - Math.cos(-rad)) < 0.02 && Math.abs(dm[1] - Math.sin(-rad)) < 0.02 && Math.abs(dm[2] + Math.sin(-rad)) < 0.02 && Math.abs(dm[3] - Math.cos(-rad)) < 0.02;
+    const rec = { h, dialOk, labels: [] };
+    const textRects = [];
+    for (let i = 0; i < 4; i++) {
+      const el = labelEls[i], tx = textEls[i];
+      const r = el.getBoundingClientRect();
+      const tR = tx.getBoundingClientRect();
+      textRects.push(tR);
+      const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+      const baseDx = i === 0 ? 0 : i === 1 ? 0.39 * side : i === 2 ? 0 : -0.39 * side;
+      const baseDy = i === 0 ? -0.39 * side : i === 1 ? 0 : i === 2 ? 0.39 * side : 0;
+      const expX = cx + baseDx * Math.cos(-rad) - baseDy * Math.sin(-rad);
+      const expY = cy + baseDx * Math.sin(-rad) + baseDy * Math.cos(-rad);
+      const tm = mul(dm, mat(tx));
+      const upright = Math.abs(tm[0] - 1) < 0.02 && Math.abs(tm[1]) < 0.02 && Math.abs(tm[2]) < 0.02 && Math.abs(tm[3] - 1) < 0.02;
+      const inside = tR.left >= cr.left - 0.5 && tR.right <= cr.right + 0.5 && tR.top >= cr.top - 0.5 && tR.bottom <= cr.bottom + 0.5;
+      rec.labels.push({ k: keys[i], text: el.textContent.trim(), dx: +(mx - expX).toFixed(2), dy: +(my - expY).toFixed(2), upright, inside });
+    }
+    const cen = centerEl.getBoundingClientRect();
+    const cenDx = cen.left + cen.width / 2 - cx, cenDy = cen.top + cen.height / 2 - cy;
+    const overlaps = [];
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (inter(textRects[i], textRects[j])) overlaps.push(keys[i] + keys[j]);
+    for (let i = 0; i < 4; i++) {
+      const tR = textRects[i];
+      const tcx = tR.left + tR.width / 2 - cx - cenDx, tcy = tR.top + tR.height / 2 - cy - cenDy;
+      const nearest = Math.hypot(Math.max(0, Math.abs(tcx) - tR.width / 2), Math.max(0, Math.abs(tcy) - tR.height / 2));
+      if (nearest < cen.width / 2 - 0.3) overlaps.push(keys[i] + '-center');
+    }
+    const tickR = ticks ? ticks.getBoundingClientRect() : null;
+    const tickCenterOk = !!tickR && Math.abs((tickR.left + tickR.width / 2) - cx) < 0.6 && Math.abs((tickR.top + tickR.height / 2) - cy) < 0.6 && Math.abs(ticks.offsetWidth - (side - 6)) <= 1.5 && Math.abs(ticks.offsetHeight - (side - 6)) <= 1.5;
+    rec.overlaps = overlaps; rec.tickCenterOk = tickCenterOk;
+    rec.ok = dialOk && tickCenterOk && overlaps.length === 0 && rec.labels.every(l => l.upright && l.inside && Math.abs(l.dx) <= 1.2 && Math.abs(l.dy) <= 1.2);
+    out.headings.push(rec);
+    if (!rec.ok) out.issues.push(rec);
+  }
+  d.heading = orig; await wait(230);
+  out.ok = out.ticksInsideDial && out.headings.every(x => x.ok);
+  return out;
 })()`;
 
 /* ---------------- Drawer audit ---------------- */
@@ -352,7 +464,7 @@ const MODAL_AUDIT = `(async () => {
     { w: 1024, h: 900, mobile: false, full: false }, { w: 1199, h: 900, mobile: false, full: false }, { w: 1200, h: 900, mobile: false, full: false },
     { w: 1280, h: 900, mobile: false, full: false }, { w: 1440, h: 900, mobile: false, full: false }
   ];
-  const TABS = '5 Prayers|Other|30 days';
+  const TABS = 'Other|5 Prayers|30 days';
   const FIVE_NAMES = 'Fajr|Dhuhr|Asr|Maghrib|Isha';
   const OTHER_NAMES = 'Imsak|Sunrise|Duha / Ishraq|Night & Islamic midnight|Witr|Tahajjud / Qiyam';
   const TIME_RE = /^\d{1,2}:\d{2}(:\d{2})? (AM|PM)$/;
@@ -375,8 +487,8 @@ const MODAL_AUDIT = `(async () => {
       check(tag + ' [5P]: header brand/location/icons fit with no overlap', !f.hdr.overlap && f.hdr.rightMost <= W - 8 + 0.6 && f.hdr.chipNameClient > 24, f.hdr);
       if (W <= 768 && sec) check(tag + ' [5P]: touch header icon buttons >= 44px', !f.hdr.coarse || f.hdr.icons.every(s => s.split('x').every(n => +n >= 44)), f.hdr.icons);
       check(tag + ' [5P]: only the 5-prayer panel is visible', f.panels.five && !f.panels.other && !f.panels.days, f.panels);
-      const tabOk = f.tabs.length === 3 && f.tabs.map(t => t.text).join('|') === TABS && f.activeTab === '5 Prayers' && f.selectedCount === 1 && f.tabs[0].selected === 'true' && f.tabs[0].active && f.tabs[0].controls === 'panel-five';
-      check(tag + ' [5P]: tabs read "5 Prayers | Other | 30 days"; 5 Prayers active/selected', tabOk, f.tabs);
+      const tabOk = f.tabs.length === 3 && f.tabs.map(t => t.text).join('|') === TABS && f.activeTab === '5 Prayers' && f.selectedCount === 1 && f.tabs[1].selected === 'true' && f.tabs[1].active && f.tabs[1].controls === 'panel-five';
+      check(tag + ' [5P]: tabs read "Other | 5 Prayers | 30 days"; 5 Prayers active/selected', tabOk, f.tabs);
       const tabGeom = f.tabs.every(t => t.left >= -0.5 && t.right <= W - 7.5 && t.w >= 40) && Math.max(...f.tabs.map(t => t.top)) - Math.min(...f.tabs.map(t => t.top)) <= 1 && f.tabs.every((t, i) => i === 0 || t.left >= f.tabs[i - 1].right - 0.5);
       check(tag + ' [5P]: 3 tabs sit on one row inside viewport (no wrap/clip)', tabGeom, f.tabs);
       check(tag + ' [5P]: tabs are touch-sized (>=40px high) on coarse pointers', !f.hdr.coarse || f.tabs.every(t => t.h >= 40), f.tabs.map(t => t.h));
@@ -400,7 +512,7 @@ const MODAL_AUDIT = `(async () => {
       check(tag + ' [Other]: no page horizontal overflow', !o.pageOverflow && o.badOverflow.length === 0, { doc: o.docWidth, body: o.bodyWidth, vw: o.vw, bad: o.badOverflow });
       check(tag + ' [Other]: header brand/location/icons fit with no overlap', !o.hdr.overlap && o.hdr.rightMost <= W - 8 + 0.6 && o.hdr.chipNameClient > 24, o.hdr);
       check(tag + ' [Other]: only the Other panel is visible', !o.panels.five && o.panels.other && !o.panels.days, o.panels);
-      check(tag + ' [Other]: tabs stay on one row inside viewport, Other active/selected', o.tabs.map(t => t.text).join('|') === TABS && o.activeTab === 'Other' && o.selectedCount === 1 && o.tabs[1].selected === 'true' && o.tabs[1].active && o.tabs.every(t => t.left >= -0.5 && t.right <= W - 7.5 && t.w >= 40) && Math.max(...o.tabs.map(t => t.top)) - Math.min(...o.tabs.map(t => t.top)) <= 1, o.tabs);
+      check(tag + ' [Other]: tabs stay on one row inside viewport, Other active/selected', o.tabs.map(t => t.text).join('|') === TABS && o.activeTab === 'Other' && o.selectedCount === 1 && o.tabs[0].selected === 'true' && o.tabs[0].active && o.tabs[0].controls === 'panel-other' && o.tabs.every(t => t.left >= -0.5 && t.right <= W - 7.5 && t.w >= 40) && Math.max(...o.tabs.map(t => t.top)) - Math.min(...o.tabs.map(t => t.top)) <= 1, o.tabs);
       check(tag + ' [Other]: "Based on" bar remains visible with Change button', o.basedOn.visible && o.basedOn.hasChange && /GMT\+05:30/.test(o.basedOn.text) && o.basedOn.rect.right <= W + 0.5, o.basedOn);
       check(tag + ' [Other]: 6 cards (Imsak, Sunrise, Duha, Night, Witr, Tahajjud) in ' + expOtherCols + ' column(s)', o.other.length === 6 && o.other.map(c => c.name).join('|') === OTHER_NAMES && o.otherCols === expOtherCols && !o.otherPairOverlap, { names: o.other.map(c => c.name), cols: o.otherCols, pair: o.otherPairOverlap });
       const badOther = o.other.filter(c => {
@@ -412,6 +524,12 @@ const MODAL_AUDIT = `(async () => {
       });
       check(tag + ' [Other]: every card shows Starts + Ends boxes (times on one line, refs + note intact, badges clear)', badOther.length === 0, badOther.length ? badOther : o.other.map(c => c.name + ' [' + c.boxes.map(b => b.label[0] + ':' + b.time + '/' + Math.round(b.timeW) + '≤' + Math.round(b.innerW)).join(' ') + ']' + (c.badge ? ' ' + c.badge.text : '')));
       check(tag + ' [Other]: 12 visible time boxes (Starts/Ends per card) and footnote visible', o.timeBoxesVisible === 12 && o.otherNote.length === 1 && /Imsak/.test(o.otherNote[0]) && /Duha/.test(o.otherNote[0]), { boxes: o.timeBoxesVisible, note: o.otherNote });
+      if (!sec) {
+        const h = o.hero;
+        check(W + 'px [hero]: tabs sit below the hero in the prayer-times section ("Other | 5 Prayers | 30 days"); one combined Other + prayer strip at top of hero (no moon) matches data with Now/Next badges, no overflow',
+          !h.inHero && h.belowHero && h.tabsText === TABS && h.stripAtTop && h.decorCount === 0 && h.singleStrip && h.stripVisible && h.stripFit && h.names.join('|') === h.expNames.join('|') && h.names.length >= 11 && h.highlights.every((x, i) => x.cur === h.expCur[i] && x.next === h.expNext[i]) && h.badges.join('|') === h.expBadges.join('|') && h.chipH.every(x => x >= 24 && x <= 56),
+          h);
+      }
       if (sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-other-sec.png');
       if (!sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-other.png');
       if (sec && vp.full) await screenshot(page, 'w' + W + '-other-full-sec.png', { full: true });
@@ -445,6 +563,10 @@ const MODAL_AUDIT = `(async () => {
     const nosFitsOk = W < 1024 || d2.wrap.scrollWidth <= d2.wrap.clientWidth + 1;
     check(W + 'px [30d nos]: every time cell shows "start – end" without seconds, no clipped cells, no page overflow, fits on desktop', d2.rowIssues.length === 0 && d2.pageOverflow === false && nosFitsOk && (W >= 1024 || d2.wrap.scrollWidth > d2.wrap.clientWidth) && !/:\\d{2}:\\d{2} /.test(d2.firstRow.slice(1).join('|')), { issues: d2.rowIssues, first: d2.firstRow, wrap: d2.wrap });
 
+    /* ---------- Compass: labels upright/inside/rotating, ticks inside dial ---------- */
+    const comp = await page.evaluate(COMPASS_AUDIT);
+    check(W + 'px [compass]: ticks live inside the rotating dial; labels upright, inside, non-overlapping and correctly placed at 6 headings', comp.ok, comp.ok ? { ticksInsideDial: comp.ticksInsideDial, headings: comp.headings.length } : comp);
+
     if (W <= 768) {
       /* ---- Settings drawer ---- */
       const dr = await page.evaluate(DRAWER_AUDIT);
@@ -456,7 +578,16 @@ const MODAL_AUDIT = `(async () => {
       check(W + 'px: Reset preferences reachable and clickable after scrolling drawer', dr.resetBtn.inViewport && dr.resetBtn.hitOk && dr.resetBtn.h >= (dr.coarse ? 44 : 36), dr.resetBtn);
       if ([320, 390, 768].includes(W)) await screenshot(page, 'w' + W + '-drawer.png');
       if (W === 320) await screenshot(page, 'w320-drawer-bottom.png');
-      await page.evaluate(`(async () => { document.querySelector('.drawer button[aria-label="Close settings"]').click(); await new Promise(r => setTimeout(r, 330)); })()`);
+      await page.evaluate(`(async () => {
+        document.querySelector('.drawer button[aria-label="Close settings"]').click();
+        await new Promise(r => setTimeout(r, 250));
+        for (let i = 0; i < 25; i++) {
+          const drawer = document.querySelector('.drawer');
+          if (!drawer || drawer.getBoundingClientRect().width < 0.5) break;
+          await new Promise(r => setTimeout(r, 60));
+        }
+        await new Promise(r => setTimeout(r, 60));
+      })()`);
       const closed = await page.evaluate(`(() => { const drawer = document.querySelector('.drawer'); const r = drawer.getBoundingClientRect(); return { display: getComputedStyle(drawer).display, w: r.width, cls: document.documentElement.classList.contains('modal-open'), body: getComputedStyle(document.body).overflow }; })()`);
       check(W + 'px: closing drawer restores page and unlocks scroll', closed.w === 0 && !closed.cls && closed.body !== 'hidden', closed);
 
@@ -488,6 +619,6 @@ const MODAL_AUDIT = `(async () => {
   console.log('\n===== MOBILE AUDIT v2: ' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' FAILURE(S)') + ' =====');
   console.log('Screenshots in: ' + OUT);
   page.ws.close();
-  try { chrome.kill(); } catch (e) {}
+  try { stopChrome(chrome); } catch (e) {}
   setTimeout(() => process.exit(failures ? 1 : 0), 400);
-})().catch((e) => { console.error('AUDIT HARNESS ERROR', e); try { chrome.kill(); } catch (_) {} setTimeout(() => process.exit(2), 400); });
+})().catch((e) => { console.error('AUDIT HARNESS ERROR', e); try { stopChrome(chrome); } catch (_) {} setTimeout(() => process.exit(2), 400); });

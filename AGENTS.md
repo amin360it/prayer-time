@@ -21,18 +21,26 @@ Key features:
 
 - Prayer times for all 24 calculation methods, live countdown, Qibla compass, high-latitude rules,
   Ramadan handling, and a 30-day timetable.
-- Three timetable tabs: **5 Prayers** (each obligatory prayer with start–end window), **Other**
-  (Imsak, Sunrise, Duha/Ishraq, night & Islamic midnight, Witr, Tahajjud/Qiyam, Tarawih in Ramadan),
-  and **30 days** (start–end ranges for all five prayers).
-- Hero card shows the **current prayer window** while one is active (name, starts/ends with
+- Three timetable tabs: **Other** (default; Imsak, Sunrise, Duha/Ishraq, night & Islamic midnight,
+  Witr, Tahajjud/Qiyam, Tarawih in Ramadan), **5 Prayers** (each obligatory prayer with start–end
+  window), and **30 days** (start–end ranges for all five prayers). The tablist lives **below the
+  hero** in the prayer-times section (before the panels); `tab` defaults to `'other'`.
+- Hero card opens with a **Now / Next salah summary** and one unified glance strip
+  (`#hero-times-strip`, getter `heroGlance`) at the top, interleaving `otherTimes` and
+  `fivePrayers` chronologically (Imsak, Fajr, Sunrise, Duha, Dhuhr, Asr, Maghrib, Isha, Night, Witr,
+  Tarawih in Ramadan, Tahajjud) with current/next highlights and explicit **Now**/**Next** chip
+  badges. Below it shows the **current prayer window** while one is active (name, starts/ends with
   yesterday/today/tomorrow labels, remaining time, progress, next obligatory prayer), falling back to
   a waiting state for Dhuhr during the sunrise–Dhuhr gap (including yesterday's Isha running until
-  today's Fajr after midnight).
+  today's Fajr after midnight). The hero background has no moon/star decoration.
+- **Light & dark mode**: default dark; header toggle switches `html.light` and persists
+  `settings.theme` (`'dark'`/`'light'`) with a pre-paint head script to avoid theme flash.
 - Location system: IP auto-locate, city search, manual coordinates, country defaults, timezone lookup
-  fallbacks, and validated persisted location.
+  fallbacks, and validated persisted location. Location detection only detects location; language and
+  country are independent explicit user choices.
 - Settings persisted to `localStorage` under `salah.settings.v1` and `salah.location.v1`, with
   sanitization, corrupt-storage recovery, blocked-storage warning, and multi-tab `storage` sync.
-- i18n: 30 languages / 276 keys (UI strings in `assets/js/i18n.js` generated from
+- i18n: 30 languages / 277 keys (UI strings in `assets/js/i18n.js` generated from
   `SCRIPTS/src/i18n/*.json`). **Default language is English (`en`); Bengali (`bn`, Bangladesh) is
   second in the language list.** The UI wires translations through `t()` in JS, `x-text="t(...)"` in
   Alpine templates, and a static-DOM pass (`translateStaticDom`) that maps English text/attributes
@@ -65,7 +73,7 @@ SCRIPTS/
   tools/build-countries.js     Regenerate the COUNTRY_DATA block in index.html (network)
   tools/fetch-assets.js        Re-vendor external libraries/fonts/licenses + manifest (network)
   tools/verify-assets.js       Offline asset integrity/checksum check
-  lib/paths.js                 Shared project paths + Chrome path override
+  lib/paths.js                 Shared project paths + Chrome path override + profile cleanup/stopChrome
   tests/salah-test-a.js        Browser tests: timing methods, tabs, hero, i18n, storage, multi-tab sync
   tests/salah-test-b.js        Browser tests: location flows, onboarding/first-run persistence
   tests/salah-verify-*.js      Node reference checks vs Aladhan (network)
@@ -73,7 +81,7 @@ SCRIPTS/
   probes/salah-i18n-probe.js   i18n/onboarding/hero/RTL diagnostic probe (JSON + screenshots)
   probes/salah-newtabs-probe.js, salah-measure-days.js   Tab/table diagnostics
   archive/                     Historical scripts/snapshots (see archive/README.md)
-  output/logs/, output/screenshots/, .profiles/   Generated test artifacts
+  output/logs/, output/screenshots/, .profiles/   Generated test artifacts (.profiles auto-cleaned)
 README.md, SKILLS.md, PROGRESS.md, TODOS.md, assets/README.md, SCRIPTS/README.md   Docs
 ```
 
@@ -108,7 +116,12 @@ whenever app shell/assets change so returning online users refresh their cached 
 
 Chrome defaults to `C:/Program Files/Google/Chrome/Application/chrome.exe`; override with
 `CHROME_PATH`. Node 22+ is required (global `fetch`, `WebSocket`). Test suites spawn headless Chrome
-and use temporary profiles under `SCRIPTS/.profiles/`.
+and use temporary profiles under `SCRIPTS/.profiles/`. `lib/paths.js` tracks the profile directories
+created by each process and registers an exit handler that removes its own directory (parallel-safe)
+and then removes `SCRIPTS/.profiles/` once it is empty; it also exports `stopChrome()` (kills the
+Chrome process tree on Windows so no child keeps files locked). `build.bat` removes `.profiles` on
+success and failure. Browser scripts import `stopChrome` from `../lib/paths` instead of calling
+`chrome.kill()`.
 
 ## Conventions & rules
 
@@ -127,6 +140,9 @@ and use temporary profiles under `SCRIPTS/.profiles/`.
 - **Translations**: add new UI strings as keys in `SCRIPTS/src/i18n/en.json`, wire them with
   `t('key')` (or `x-text="t('key')"`), then run `node SCRIPTS/tools/build-i18n.js`. Never edit
   `assets/js/i18n.js` by hand. Keep English values byte-identical to the strings the tests assert.
+- **Light/dark toggle**: the header theme button uses `icon('sun')` in dark mode and `icon('moon')`
+  in light mode; do not confuse it with the removed hero background moon (the brand logo mark keeps
+  its crescent).
 - **Manual translation corrections**: put per-locale fixes in `SCRIPTS/src/i18n/overrides.json`
   under the locale code (e.g. `"bn": { "key": "..." }`), not only in the locale JSON. `build-i18n.js`
   overlays overrides onto `<lang>.json` on every build, so they survive `--refresh` and machine
@@ -143,23 +159,52 @@ and use temporary profiles under `SCRIPTS/.profiles/`.
   re-translates Alpine-rendered English text into the UI language. When adding an `x-text` element
   that outputs untranslated names, add `data-no-i18n`.
 - **Compass**: `cardinal()` translates N/E/S/W via `compassN/E/S/W` keys; it concatenates 1–2 char
-  abbreviations and hyphen-joins full-word locales (e.g. দক্ষিণ-পশ্চিম).
+  abbreviations and hyphen-joins full-word locales (e.g. দক্ষিণ-পশ্চিম). Cardinal label positions live
+  in CSS (`.compass-label.n/e/s/w` at 11%/50%/89% with `translate(-50%,-50%)`), never inline styles
+  that Alpine's `:style` would override. The `.compass-dial` rotates via `dialStyle`; each
+  `.compass-label-text` counter-rotates via `labelStyle` so labels stay upright, inside the compass
+  and non-overlapping at every heading and in RTL. `.compass-ticks` sits inside `.compass-dial` so
+  angle marks rotate with the dial. Audit/probe geometry checks measure `.compass-label-text` rects
+  and use unrotated `ticks.offsetWidth/offsetHeight` for tick centering.
+- **Hero & tabs**: the `role="tablist"` (order **Other**, **5 Prayers**, **30 days**) sits below
+  `.hero` inside the prayer-times section (`section[aria-labelledby="today-heading"]`) before the
+  panels; default `tab: 'other'`. Panel ids stay `panel-other`, `panel-five`, `panel-30days`. The
+  hero starts with the Now/Next summary row then `#hero-times-strip`, which renders `heroGlance`: one `.hero-strip` of
+  `.today-chip` cells combining `otherTimes` and `fivePrayers` chronologically (Imsak, Fajr,
+  Sunrise, Duha, Dhuhr, Asr, Maghrib, Isha, Night, Witr, Tarawih in Ramadan, Tahajjud). Other chips
+  use `o.isNow`/`o.isNext`; prayer chips use `p.isCurrent` and `hero.next.key === p.key` while
+  `!p.passed && !p.isCurrent`. Current/next chips carry `is-current`/`is-next` and render a
+  `.chip-badge` (`badge-now`/`badge-next` with `t('badgeNow')`/`t('badgeNext')`) via a nested
+  `x-if`; inactive chips have no badge node. Keep `otherTimes` free of any UI-only flags leaking
+  into calculations.
 - **Prayer windows**: Fajr→Sunrise, Dhuhr→Asr, Asr→Maghrib, Maghrib→Isha, Isha→next Fajr. The hero
   card's `currentSalah`/`currentPrayer` must reflect the running window (including yesterday's Isha
   after midnight until today's Fajr) and be null during the sunrise→Dhuhr gap; in the gap the hero
   shows the waiting state for Dhuhr (`mode:'waiting'`, `gap:true`, "Next prayer" badge, gap text,
   "Begins …" label, no Starts/Ends). `nextObligatory` skips sunrise and rolls to tomorrow's Fajr when
   needed. Keep legacy getters (`currentPrayer`, `nextPrayer`, `progress`, `countdown`,
-  `heroProgress`, `heroCountdown`, `prayerCards`, etc.) consistent with `hero`.
-- **Onboarding & country selection**: opens when `!settings.onboarded`; Escape must not close it;
-  `modal-open` includes `onboardOpen`. Onboarding drafts `onbLang`/`onbCountry`; touching the
-  language select sets `onbLangTouched` so a manual language wins over the country language on
-  `finishOnboarding()`. Country picks preview language + RTL + default method and apply the capital,
-  timezone, default method, `countryCode` and `methodCustomized=false` on finish. `setCountry('')`
-  clears `countryCode` and triggers `autoLocate()`. Normal `applyLocation()` never changes `lang` or
-  `countryCode`. `resetPreferences()` preserves `lang`, `countryCode`, `onboarded`.
+  `heroProgress`,   `heroCountdown`, `prayerCards`, etc.) consistent with `hero`. Keep the hero free of background
+  moon/star decorations (`.hero .pointer-events-none` count stays 0).
+- **Onboarding, language & country selection**: opens when `!settings.onboarded`; Escape must not
+  close it; `modal-open` includes `onboardOpen`. Onboarding drafts `onbLang`/`onbCountry`. Language
+  and country are **independent explicit choices** — never auto-select either one: `setCountry(code)`
+  applies the country's capital/location, timezone, default method and `countryCode` (never `lang`,
+  RTL or `applyLanguage()`); `onbPreviewCountry(code)` previews only the country's default method
+  (capital/timezone info via `onbCountryInfo()`) and must not touch `onbLang`, `settings.lang`, RTL or
+  `onbLangTouched`. `finishOnboarding()` always uses the explicit language (`onbLang ||
+  settings.lang`) and applies only the manually chosen country's capital/timezone/default
+  method/`countryCode` (`methodCustomized=false`). `setCountry('')` clears `countryCode` and triggers
+  `autoLocate()`. Normal `applyLocation()` never changes `lang` or `countryCode`. `resetPreferences()`
+  preserves `lang`, `countryCode`, `onboarded`, `theme`. The hint keys `onbCountryHint` and
+  `countrySettingHint` explain the independence in all 30 locales.
+- **Theme**: `settings.theme` is `'dark'` or `'light'`; `applyTheme()` toggles `html.light` and the
+  `#theme-color-meta` content, `toggleTheme()` persists it, `init()` and storage sync re-apply it,
+  and the `themeToggle` i18n key labels the header button. Light mode is implemented with an
+  `html.light ...` CSS override block (base components + used Tailwind color utilities) and
+  `assets/img/select-chevron-light.svg`; keep both themes readable when adding markup.
 - **Storage schema**: `salah.settings.v1` (sanitized settings object) + companion `methodCustomized`
-  in the stored JSON; `DEFAULT_SETTINGS.lang='en'`, `countryCode:''`, `onboarded:false`. Never
+  in the stored JSON; `DEFAULT_SETTINGS.lang='en'`, `countryCode:''`, `onboarded:false`,
+  `theme:'dark'`. Never
   persist `source:'default'` locations. First-run tests simulate a fresh visit by clearing both keys
   in a `Page.addScriptToEvaluateOnNewDocument` script before the next document boots (`pagehide`
   re-persists storage during unload), and mock IP via `window.fetch` (`ipwho.is`) / GPS via
@@ -177,9 +222,12 @@ and use temporary profiles under `SCRIPTS/.profiles/`.
   helpers. Restore modified test expectations only when the behavior intentionally changed, and
   report checks that could not run (e.g. network-dependent ones) as limitations.
 - **Generated artifacts** under `SCRIPTS/output/` and `SCRIPTS/.profiles/` are not source; avoid
-  committing large profile folders. Audit screenshots under `SCRIPTS/output/screenshots/audit/` are
-  tracked and rewritten by audit runs — restore them (`git checkout -- SCRIPTS/output/screenshots/audit`)
-  unless updating baselines; i18n probe screenshots and run logs are untracked local artifacts.
+  committing large profile folders. `SCRIPTS/.profiles/` is auto-cleaned when browser scripts exit
+  (each process removes only its own profile directory, then the shared folder when empty) and by
+  `build.bat`, so an absent folder after a run is expected. Audit screenshots under
+  `SCRIPTS/output/screenshots/audit/` are tracked and rewritten by audit runs — restore them
+  (`git checkout -- SCRIPTS/output/screenshots/audit`) unless updating baselines; i18n probe
+  screenshots and run logs are untracked local artifacts.
 - **Docs**: keep `README.md`, `SKILLS.md`, `PROGRESS.md`, `TODOS.md`, `assets/README.md`,
   `SCRIPTS/README.md`, `SCRIPTS/archive/README.md` and this file in sync when counts, commands,
   behavior or conventions change. `app/` is generated — rebuild it after `index.html`/assets/i18n

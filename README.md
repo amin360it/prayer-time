@@ -16,24 +16,29 @@ not part of the i18n/onboarding work.
   Ashari), 10 regional (JAKIM, Kemenag, Gulf, Tunisia, Algeria, Morocco, Jordan, France, Russia,
   Portugal) and **Custom** (Fajr/Isha angles). Asr is Standard (Shafi) or Hanafi; high-latitude
   rules, Shafaq, per-prayer minute adjustments, 12h/24h clock and optional seconds are supported.
-- **Three tabs**
-  - **5 Prayers** (default) — Fajr, Dhuhr, Asr, Maghrib and Isha, each with explicit **Starts** and
+- **Three timetable tabs** (tablist sits below the hero, above the panels)
+  - **Other** (default) — Imsak, Sunrise, Duha / Ishraq, Night & Islamic midnight, Witr,
+    Tahajjud / Qiyam, plus **Tarawih** during Ramadan. Every item shows explicit **Starts** and
+    **Ends**.
+  - **5 Prayers** — Fajr, Dhuhr, Asr, Maghrib and Isha, each with explicit **Starts** and
     **Ends** times and next-day context when a window crosses midnight.
-  - **Other** — Imsak, Sunrise, Duha / Ishraq, Night & Islamic midnight, Witr, Tahajjud / Qiyam, plus
-    **Tarawih** during Ramadan. Every item shows explicit **Starts** and **Ends**.
   - **30 days** — per-day start–end ranges for all five obligatory prayers; the date column stays
     sticky while swiping sideways on small screens.
-- **Compact current-salah hero** — shows the active prayer window with starts/ends day labels
-  (yesterday/today/tomorrow), remaining time and progress bar, a gold secondary **Next prayer**
-  panel, and a compact **Today** strip of all five prayer starts with current (emerald) and next
-  (gold) highlighted. Full start/end cards follow immediately, with Qibla/sun details below:
+- **Compact current-salah hero** — opens with a **Now / Next salah** summary and one combined
+  **Other + 5 Prayers** glance strip at the top (all Other times and the five prayer starts in
+  chronological order, incl. Tarawih in Ramadan, with current/next highlights and explicit
+  **Now**/**Next** badges). Below it shows the active prayer window with starts/ends day labels
+  (yesterday/today/tomorrow), remaining time, progress bar and a gold secondary **Next prayer**
+  panel. The background has no moon/star decoration. Full start/end cards follow in the tabs below,
+  with Qibla/sun details after them:
   - Fajr → Sunrise, Dhuhr → Asr, Asr → Maghrib, Maghrib → Isha, Isha → next day's Fajr.
   - Pre-Fajr (after midnight) the current salah is **yesterday's Isha** running until today's Fajr.
   - During the sunrise → Dhuhr gap there is no current obligatory prayer: the hero switches to a
     "Next prayer" waiting state for Dhuhr with the Duha gap note, progress since sunrise and a
     "Begins today at …" label instead of Starts/Ends.
-- **Qibla compass & sun card** — device-orientation compass with fallback bearings, plus sun /
-  day-length details.
+- **Qibla compass & sun card** — device-orientation compass with fallback bearings (dial, angle
+  tick marks and needle rotate together while N/E/S/W labels stay upright and inside the compass at
+  every heading, including RTL), plus sun / day-length details.
 - **Location** — browser geolocation (BigDataCloud reverse geocode), IP fallback
   (`ipwho.is` → `ipapi.co`), city search (Open-Meteo geocoding), manual coordinates, and timezone
   resolution (`api.open-meteo.com` forecast lookup → `timeapi.io` → device timezone). The built-in
@@ -46,7 +51,7 @@ not part of the i18n/onboarding work.
   over http(s), so subsequent launches work offline; `file://` works directly without a server.
 - **30-language UI & all-country selection**
   - Languages: `en, ar, ur, fa, ps, bn, hi, id, ms, tr, fr, es, de, pt, it, nl, ru, bs, sq, az, uz,
-    zh, ja, ko, sw, ha, so, th, vi, tl` — 276 UI keys, English default, Bengali second.
+    zh, ja, ko, sw, ha, so, th, vi, tl` — 277 UI keys, English default, Bengali second.
   - RTL for `ar, ur, fa, ps` (mirrored drawer, selects, sticky date column and logical spacing).
   - Dates, times and Hijri dates are formatted with `Intl` in the active locale using Latin digits
     (`-u-nu-latn`).
@@ -54,10 +59,14 @@ not part of the i18n/onboarding work.
     method names/regions stay English (only method notes/rules are localized).
   - Embedded **197-country** dataset (192 UN members + `XK`, `PS`, `TW`, `VA`, `EH`) with capital,
     coordinates, IANA timezone, default method and language.
-- **First-visit onboarding** — pick a language, pick a country (previews country language, RTL,
-  capital/timezone and default method), or use current location / skip. Country selection applies
-  its capital, default method and language; a manually chosen language wins on "Get started";
-  Escape does not dismiss onboarding. A normal location change never changes the UI language.
+- **First-visit onboarding** — pick a language, pick a country (previews capital/timezone and
+  default method), or use current location / skip. Language and country are **independent explicit
+  choices**: neither is auto-selected, a country pick never changes the language or RTL, a language
+  pick never changes the country, and "Get started" applies the chosen language plus only the
+  manually selected country's capital/default method. Location detection (IP/GPS) only detects the
+  location; Escape does not dismiss onboarding.
+- **Light & dark mode** — a header toggle switches the full UI between dark (default) and light
+  themes (`html.light`), updates the browser `theme-color`, and persists `theme` in settings.
 - **Persistence** — `localStorage` keys `salah.settings.v1` and `salah.location.v1`, with schema
   sanitization, corrupt-storage recovery, a visible warning when storage is unavailable, immediate
   writes, multi-tab `storage` sync and a `pagehide` flush. **Reset preferences** preserves `lang`,
@@ -83,7 +92,9 @@ node SCRIPTS/audit/salah-mobile-audit2.js  # 16-viewport responsive audit + scre
 node SCRIPTS/probes/salah-i18n-probe.js    # i18n/onboarding/hero/RTL probe
 ```
 
-`build.bat` runs `build-i18n.js` → `build-app.js` → `verify-assets.js` and fails fast. See
+`build.bat` runs `build-i18n.js` → `build-app.js` → `verify-assets.js` and fails fast; it also removes
+the ephemeral `SCRIPTS/.profiles/` folder on success and failure, and every browser script cleans up
+its own profile directory on exit (removing `.profiles/` when empty) via `SCRIPTS/lib/paths.js`. See
 [SCRIPTS/README.md](SCRIPTS/README.md) for every script and option, and [SKILLS.md](SKILLS.md) for
 step-by-step maintenance playbooks.
 

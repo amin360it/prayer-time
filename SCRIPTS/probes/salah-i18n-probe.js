@@ -2,7 +2,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { CHROME, APP_URL, SCREENSHOTS, profileDir } = require('../lib/paths');
+const { CHROME, APP_URL, SCREENSHOTS, profileDir, stopChrome } = require('../lib/paths');
 const PORT = 9360;
 const OUT = path.join(SCREENSHOTS, 'i18n');
 fs.mkdirSync(OUT, { recursive: true });
@@ -111,7 +111,7 @@ const shot = async (page, name) => {
   console.log('ONBOARDING_MOBILE', JSON.stringify(onbM, null, 2));
   await shot(page, 'onboarding-mobile.png');
 
-  /* ---------------- Onboarding actions: country BD -> bn preview -> finish ---------------- */
+  /* ---------------- Onboarding actions: language ur -> country BD (no auto language) -> language bn -> finish ---------------- */
   const res = await page.evaluate(`(async () => {
     const d = ${D};
     const out = {};
@@ -120,7 +120,7 @@ const shot = async (page, name) => {
     langSel.value = 'ur'; langSel.dispatchEvent(new Event('change', { bubbles: true }));
     await new Promise(r => setTimeout(r, 280));
     out.urPreview = { lang: d.settings.lang, onbLang: d.onbLang, htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title, open: d.onboardOpen };
-    // Pick Bangladesh in country select -> preview language + method, but keep onboarding open until finish
+    // Pick Bangladesh in country select: previews capital + default method only, keeping the explicit Urdu/RTL language
     const cSel = document.querySelector('#onb-country');
     cSel.value = 'BD'; cSel.dispatchEvent(new Event('change', { bubbles: true }));
     await new Promise(r => setTimeout(r, 280));
@@ -131,6 +131,11 @@ const shot = async (page, name) => {
       countryCode: d.settings.countryCode, dir: getComputedStyle(document.documentElement).direction,
       bodyDir: getComputedStyle(document.body).direction
     };
+    // Explicitly switch language to Bengali via the real <select>
+    const langSel2 = document.querySelector('#onb-lang');
+    langSel2.value = 'bn'; langSel2.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 280));
+    out.bnPick = { lang: d.settings.lang, onbLang: d.onbLang, htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, open: d.onboardOpen, title: document.title };
     // Click "Get started" via the real button
     const startBtn = [...document.querySelectorAll('.modal button')].find(b => b.textContent.trim() === d.t('onbStart'));
     startBtn.click();
@@ -147,6 +152,11 @@ const shot = async (page, name) => {
     };
     out.bnStatic = {
       tabs: [...document.querySelectorAll('[role=tab]')].map(x => x.textContent.trim()),
+      activeTab: (document.querySelector('[role=tab].is-active') || {}).textContent ? document.querySelector('[role=tab].is-active').textContent.trim() : '',
+      tabsBelowHero: (() => { const tl = document.querySelector('[role=tablist]'); const hero = document.querySelector('.hero'); return !!(tl && hero && (hero.compareDocumentPosition(tl) & Node.DOCUMENT_POSITION_FOLLOWING) && tl.closest('section[aria-labelledby="today-heading"]')); })(),
+      heroStripAtTop: (() => { const s = document.getElementById('hero-times-strip'); const h = document.getElementById('next-prayer-heading'); return !!(s && h && (s.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
+      heroChips: [...document.querySelectorAll('#hero-times-strip .today-chip')].map(c => c.textContent.replace(/\\s+/g, ' ').trim()),
+      heroBadges: [...document.querySelectorAll('#hero-times-strip .chip-badge')].map(b => b.textContent.trim()),
       qiblaH: document.querySelector('#qibla-heading').textContent.trim(),
       sunH: document.querySelector('#sun-heading').textContent.trim(),
       prayerH: document.querySelector('#today-heading').textContent.trim(),
@@ -164,14 +174,19 @@ const shot = async (page, name) => {
   })()`);
   console.log(JSON.stringify(res, null, 2));
 
-  /* ---------------- Country switch in settings: SA -> ar / RTL ---------------- */
+  /* ---------------- Country switch in settings (no auto language) then explicit Arabic -> RTL ---------------- */
   const sa = await page.evaluate(`(async () => {
     const d = ${D};
     d.settingsOpen = true;
     await new Promise(r => setTimeout(r, 700));
-    // Real <select> in the drawer
+    // Real <select> in the drawer: country sets capital/method only, language stays explicit (Bengali/LTR)
     const cs = document.querySelector('#country-select');
     cs.value = 'SA'; cs.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 500));
+    const afterCountry = { lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method, htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, locName: d.location.name };
+    // Explicitly switch to Arabic in the real language select -> RTL
+    const ls = document.querySelector('#lang-select');
+    ls.value = 'ar'; ls.dispatchEvent(new Event('change', { bubbles: true }));
     await new Promise(r => setTimeout(r, 500));
     const drawer = document.querySelector('.drawer').getBoundingClientRect();
     const close = document.querySelector('.drawer .icon-btn').getBoundingClientRect();
@@ -183,6 +198,7 @@ const shot = async (page, name) => {
     const td = document.querySelector('table.times-days tbody td');
     const st = getComputedStyle(td);
     const row = {
+      afterCountry,
       lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method,
       loc: { name: d.location.name, country: d.location.country, timezone: d.location.timezone },
       htmlLang: document.documentElement.lang, htmlDir: document.documentElement.dir, title: document.title,
@@ -202,6 +218,74 @@ const shot = async (page, name) => {
     return row;
   })()`);
   console.log('SA_RTL_MOBILE', JSON.stringify(sa, null, 2));
+
+  /* ---------------- Compass geometry in RTL (Arabic) at fixed headings ---------------- */
+  const compassRtl = await page.evaluate(`(async () => {
+    const d = ${D};
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const compass = document.querySelector('.compass');
+    const dial = compass.querySelector('.compass-dial');
+    const ticks = compass.querySelector('.compass-dial .compass-ticks');
+    const centerEl = compass.querySelector('.compass-center');
+    const keys = ['n', 'e', 's', 'w'];
+    const labelEls = keys.map(k => compass.querySelector('.compass-label.' + k));
+    const textEls = keys.map(k => compass.querySelector('.compass-label.' + k + ' .compass-label-text'));
+    const mat = (el) => { const t = getComputedStyle(el).transform; if (!t || t === 'none') return [1, 0, 0, 1, 0, 0]; const m = t.match(/matrix\\(([^)]+)\\)/); return m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0]; };
+    const mul = (A, B) => [A[0]*B[0]+A[2]*B[1], A[1]*B[0]+A[3]*B[1], A[0]*B[2]+A[2]*B[3], A[1]*B[2]+A[3]*B[3], 0, 0];
+    const inter = (a, b) => !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5);
+    const orig = d.heading;
+    const out = { dir: document.documentElement.dir, lang: d.settings.lang, ticksInsideDial: !!ticks && ticks.parentElement === dial, labels: labelEls.map(e => e.textContent.trim()), headings: [], issues: [] };
+    for (const h of [0, 45, 90, 180, 270]) {
+      const rad = h * Math.PI / 180;
+      d.heading = h;
+      for (let tries = 0; tries < 40; tries++) {
+        await wait(50);
+        const dm = mat(dial), txm = mat(textEls[0]);
+        if (Math.abs(dm[0] - Math.cos(-rad)) < 0.02 && Math.abs(dm[1] - Math.sin(-rad)) < 0.02 && Math.abs(dm[2] + Math.sin(-rad)) < 0.02 && Math.abs(dm[3] - Math.cos(-rad)) < 0.02 && Math.abs(txm[0] - 1) < 0.02 && Math.abs(txm[1]) < 0.02 && Math.abs(txm[2]) < 0.02 && Math.abs(txm[3] - 1) < 0.02) break;
+      }
+      const cr = compass.getBoundingClientRect();
+      const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2, side = cr.width;
+      const dm = mat(dial);
+      const dialOk = Math.abs(dm[0] - Math.cos(-rad)) < 0.02 && Math.abs(dm[1] - Math.sin(-rad)) < 0.02 && Math.abs(dm[2] + Math.sin(-rad)) < 0.02 && Math.abs(dm[3] - Math.cos(-rad)) < 0.02;
+      const rec = { h, dialOk, labels: [] };
+      const textRects = [];
+      for (let i = 0; i < 4; i++) {
+        const el = labelEls[i], tx = textEls[i];
+        const r = el.getBoundingClientRect();
+        const tR = tx.getBoundingClientRect();
+        textRects.push(tR);
+        const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+        const baseDx = i === 0 ? 0 : i === 1 ? 0.39 * side : i === 2 ? 0 : -0.39 * side;
+        const baseDy = i === 0 ? -0.39 * side : i === 1 ? 0 : i === 2 ? 0.39 * side : 0;
+        const expX = cx + baseDx * Math.cos(-rad) - baseDy * Math.sin(-rad);
+        const expY = cy + baseDx * Math.sin(-rad) + baseDy * Math.cos(-rad);
+        const tm = mul(dm, mat(tx));
+        const upright = Math.abs(tm[0] - 1) < 0.02 && Math.abs(tm[1]) < 0.02 && Math.abs(tm[2]) < 0.02 && Math.abs(tm[3] - 1) < 0.02;
+        const inside = tR.left >= cr.left - 0.5 && tR.right <= cr.right + 0.5 && tR.top >= cr.top - 0.5 && tR.bottom <= cr.bottom + 0.5;
+        rec.labels.push({ k: keys[i], text: el.textContent.trim(), dx: +(mx - expX).toFixed(2), dy: +(my - expY).toFixed(2), upright, inside });
+      }
+      const cen = centerEl.getBoundingClientRect();
+      const cenDx = cen.left + cen.width / 2 - cx, cenDy = cen.top + cen.height / 2 - cy;
+      const overlaps = [];
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (inter(textRects[i], textRects[j])) overlaps.push(keys[i] + keys[j]);
+      for (let i = 0; i < 4; i++) {
+        const tR = textRects[i];
+        const tcx = tR.left + tR.width / 2 - cx - cenDx, tcy = tR.top + tR.height / 2 - cy - cenDy;
+        const nearest = Math.hypot(Math.max(0, Math.abs(tcx) - tR.width / 2), Math.max(0, Math.abs(tcy) - tR.height / 2));
+        if (nearest < cen.width / 2 - 0.3) overlaps.push(keys[i] + '-center');
+      }
+      const tickR = ticks ? ticks.getBoundingClientRect() : null;
+      const tickCenterOk = !!tickR && Math.abs((tickR.left + tickR.width / 2) - cx) < 0.6 && Math.abs((tickR.top + tickR.height / 2) - cy) < 0.6 && Math.abs(ticks.offsetWidth - (side - 6)) <= 1.5 && Math.abs(ticks.offsetHeight - (side - 6)) <= 1.5;
+      rec.overlaps = overlaps; rec.tickCenterOk = tickCenterOk;
+      rec.ok = dialOk && tickCenterOk && overlaps.length === 0 && rec.labels.every(l => l.upright && l.inside && Math.abs(l.dx) <= 1.2 && Math.abs(l.dy) <= 1.2);
+      out.headings.push(rec);
+      if (!rec.ok) out.issues.push(rec);
+    }
+    d.heading = orig; await wait(230);
+    out.ok = out.ticksInsideDial && out.headings.every(x => x.ok);
+    return out;
+  })()`);
+  console.log('COMPASS_RTL', JSON.stringify(compassRtl, null, 2));
 
   /* ---------------- Hero accuracy at fixed times (Dhaka) ---------------- */
   const hero = await page.evaluate(`(async () => {
@@ -249,7 +333,7 @@ const shot = async (page, name) => {
 
   /* ---------------- Screenshots: Arabic RTL desktop/mobile ---------------- */
   await page.send('Emulation.clearDeviceMetricsOverride');
-  await page.evaluate(`(async () => { const d = ${D}; d.setCountry('SA'); d.settingsOpen = false; d.locationOpen = false; d.tab = 'five'; await new Promise(r => setTimeout(r, 500)); })()`);
+  await page.evaluate(`(async () => { const d = ${D}; d.setLanguage('ar'); d.setCountry('SA'); d.settingsOpen = false; d.locationOpen = false; d.tab = 'five'; await new Promise(r => setTimeout(r, 500)); })()`);
   await sleep(500);
   await shot(page, 'ar-desktop.png');
 
@@ -260,7 +344,39 @@ const shot = async (page, name) => {
   await page.evaluate(`(async () => { const d = ${D}; d.tab = '30days'; await new Promise(r => setTimeout(r, 250)); })()`);
   await shot(page, 'ar-mobile-30days.png');
 
+  /* ---------------- Light theme screenshots (English, desktop/mobile) ---------------- */
+  await page.send('Emulation.clearDeviceMetricsOverride');
+  await page.evaluate(`(async () => {
+    const d = ${D};
+    d.setLanguage('en');
+    if (!d.isLight) d.toggleTheme();
+    d.tab = 'other'; d.settingsOpen = false; d.locationOpen = false;
+    await new Promise(r => setTimeout(r, 450));
+  })()`);
+  await sleep(400);
+  const lightTheme = await page.evaluate(`(() => {
+    const d = ${D};
+    const hero = document.querySelector('.hero');
+    const chip = document.querySelector('.today-chip.is-current');
+    return {
+      isLight: d.isLight, htmlClass: document.documentElement.classList.contains('light'),
+      meta: document.getElementById('theme-color-meta').content,
+      bodyBg: getComputedStyle(document.body).backgroundColor, bodyColor: getComputedStyle(document.body).color,
+      cardBg: getComputedStyle(document.querySelector('.card')).backgroundColor,
+      chipBg: chip ? getComputedStyle(chip).backgroundColor : null,
+      moonDecor: hero.querySelectorAll('.pointer-events-none').length,
+      tabsBelowHero: (() => { const tl = document.querySelector('[role=tablist]'); return !!(tl && tl.closest('section[aria-labelledby="today-heading"]') && !hero.contains(tl)); })()
+    };
+  })()`);
+  console.log('LIGHT_THEME', JSON.stringify(lightTheme, null, 2));
+  await shot(page, 'light-desktop.png');
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await sleep(400);
+  await shot(page, 'light-mobile.png');
+  await page.evaluate(`(async () => { const d = ${D}; if (d.isLight) d.toggleTheme(); await new Promise(r => setTimeout(r, 150)); })()`);
+
   console.log('ERRORS', JSON.stringify(errors));
-  page.ws.close(); try { chrome.kill(); } catch (_) {}
+  page.ws.close(); try { stopChrome(chrome); } catch (_) {}
   setTimeout(() => process.exit(0), 300);
-})().catch(e => { console.error(e); try { chrome.kill(); } catch (_) {} setTimeout(() => process.exit(1), 300); });
+})().catch(e => { console.error(e); try { stopChrome(chrome); } catch (_) {} setTimeout(() => process.exit(1), 300); });

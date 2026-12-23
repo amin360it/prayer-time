@@ -1,8 +1,8 @@
 {
   "project": "prayer-time",
-  "generatedAt": "2026-12-22T12:51:45.968Z",
+  "generatedAt": "2026-12-23T11:57:52.894Z",
   "note": "Static assets vendored locally for index.html. Runtime API endpoints are live services and are not vendored.",
-  "totalBytes": 2539622,
+  "totalBytes": 2542901,
   "files": [
     {
       "path": "css/fonts.css",
@@ -203,6 +203,12 @@
       "source": "extracted from index.html body background data URI"
     },
     {
+      "path": "img/select-chevron-light.svg",
+      "bytes": 211,
+      "sha256": "84e367bbab079c2fd78abca7ca10cea3223c0dc63736a4003898d96242d38573",
+      "source": "local light-theme select chevron"
+    },
+    {
       "path": "img/select-chevron.svg",
       "bytes": 211,
       "sha256": "680154fdab2472597548f51d95b55e5bb799ba4a6e3ca5f4ed6c2b26456a96cb",
@@ -222,9 +228,9 @@
     },
     {
       "path": "js/i18n.js",
-      "bytes": 528765,
-      "sha256": "779fe88b91814c70af90855bfd3e8342c843cb1eb60b061ffdfb0e7a7e0b1417",
-      "source": "unknown"
+      "bytes": 531833,
+      "sha256": "8c962b434dec7bad3148c5497f278e17a363e24037981932e1953f9b5f1670c4",
+      "source": "generated from SCRIPTS/src/i18n/*.json by SCRIPTS/tools/build-i18n.js"
     },
     {
       "path": "js/tailwindcss-3.4.17.js",
