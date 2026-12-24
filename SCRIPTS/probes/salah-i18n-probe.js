@@ -166,7 +166,16 @@ const shot = async (page, name) => {
       day: d.thirtyDays[0].day + ' / ' + d.thirtyDays[0].weekday,
       greg: d.gregorian, hijri: d.hijri, clock: d.clock, dayLength: d.dayLength,
       methodNote: d.methodInfo.note, methodLabel: d.methodInfo.label,
-      fiveNote: (document.querySelector('#panel-five > p') || {}).textContent || '',
+      todayNotes: [...document.querySelectorAll('#panel-today .timetable-notes p')].map(p => p.textContent.trim()),
+      todayCards: document.querySelectorAll('#panel-today .timetable-row').length,
+      todayHead: [...document.querySelectorAll('#panel-today thead th')].map(th => th.textContent.trim()),
+      periods: [...document.querySelectorAll('#panel-today .timetable-row .period-label')].map(e => e.textContent.trim()),
+      liveKey: (document.querySelector('#panel-today .timetable-row.is-live') || { getAttribute: () => null }).getAttribute('data-key'),
+      liveAnim: (() => { const el = document.querySelector('#panel-today .timetable-row.is-live td'); return el ? getComputedStyle(el).animationName : ''; })(),
+      nextAnim: (() => { const el = document.querySelector('#panel-today .timetable-row.is-next:not(.is-live) td'); return el ? getComputedStyle(el).animationName : ''; })(),
+      heroNowPill: (document.querySelector('.hero-pill-now') || {}).textContent.replace(/\\s+/g, ' ').trim(),
+      heroNextPill: (document.querySelector('.hero-pill-next') || {}).textContent.replace(/\\s+/g, ' ').trim(),
+      fiveNote: [...document.querySelectorAll('#panel-today .timetable-notes p')].map(p => p.textContent).join(' | '),
       hero: { name: d.hero.name, label: d.hero.label, aria: d.hero.aria, next: d.hero.nextLabel },
       timings: d.fivePrayers.map(p => p.startTime + '/' + p.endTime)
     };
@@ -214,7 +223,7 @@ const shot = async (page, name) => {
     };
     d.settingsOpen = false;
     await new Promise(r => setTimeout(r, 350));
-    d.tab = 'five';
+    d.tab = 'today';
     return row;
   })()`);
   console.log('SA_RTL_MOBILE', JSON.stringify(sa, null, 2));
@@ -294,6 +303,7 @@ const shot = async (page, name) => {
     d.setLanguage('en');
     d.applyLocation({ name: 'Dhaka', region: 'Dhaka Division', country: 'Bangladesh', lat: 23.8103, lng: 90.4125, timezone: 'Asia/Dhaka', source: 'search' });
     d.settings.method = 'Karachi'; d.methodCustomized = false; d.settings.hour12 = true; d.settings.showSeconds = false;
+    d.tab = 'today';
     d.stopClock(); d.recalculate();
     const out = {};
     const tick = () => new Promise(r => setTimeout(r, 60));
@@ -301,6 +311,8 @@ const shot = async (page, name) => {
       d.now = new Date(iso); d.recalculate(); await tick();
       const h = d.hero, cs = d.currentSalah, no = d.nextObligatory;
       const bar = document.querySelector('.hero [role=progressbar]');
+      const liveEl = document.querySelector('#panel-today .timetable-row.is-live');
+      const liveProg = liveEl ? liveEl.querySelector('.timetable-progress') : null;
       out[label] = {
         now: d.now.toISOString(),
         currentPrayer: d.currentPrayer ? { key: d.currentPrayer.key, start: d.currentPrayer.startTime, end: d.currentPrayer.endTime, endName: d.currentPrayer.endName } : null,
@@ -311,7 +323,10 @@ const shot = async (page, name) => {
         dom: {
           heading: document.querySelector('#next-prayer-heading').textContent.trim(),
           countdown: document.querySelector('.hero .mono.mt-1').textContent.trim(),
-          label: document.querySelector('.hero .text-\\\\[10px\\\\].font-medium').textContent.trim(),
+          nowPill: document.querySelector('.hero-pill-now').textContent.replace(/\\s+/g, ' ').trim(),
+          nextPill: (document.querySelector('.hero-pill-next') || {}).textContent.replace(/\\s+/g, ' ').trim(),
+          live: liveEl ? { key: liveEl.getAttribute('data-key'), anim: getComputedStyle(liveEl.querySelector('td')).animationName, nextAnim: (() => { const n = document.querySelector('#panel-today .timetable-row.is-next:not(.is-live) td'); return n ? getComputedStyle(n).animationName : ''; })(), progress: liveProg ? liveProg.getAttribute('aria-valuenow') : null } : null,
+          label: (document.querySelector('.hero .hero-pill-now .hero-pill-label') || {}).textContent.trim(),
           name: document.querySelector('.hero [role=progressbar]').getAttribute('aria-label'),
           barNow: bar.getAttribute('aria-valuenow'),
           lines: [...document.querySelectorAll('.hero p')].map(p => p.textContent.replace(/\\\\s+/g, ' ').trim()).filter(Boolean)
@@ -321,7 +336,8 @@ const shot = async (page, name) => {
     const t = d.dayTimes;
     await at('at0030', '2026-12-19T18:30:00Z');       // 00:30 local Dec 20 -> yesterday Isha -> today Fajr
     await at('at0530', '2026-12-19T23:30:00Z');       // 05:30 local -> Fajr -> Sunrise
-    await at('atSunrise', new Date(t.sunrise.getTime() + 60000).toISOString()); // gap after sunrise
+    await at('atSunrise', new Date(t.sunrise.getTime() + 60000).toISOString()); // gap after sunrise -> active Sunrise
+    await at('atDuha', new Date(t.sunrise.getTime() + 2 * 3600000).toISOString()); // Duha window -> active Duha/Ishraq
     await at('atDhuhr', new Date(t.dhuhr.getTime()).toISOString());             // exact Dhuhr start
     await at('at1811', '2026-12-20T12:11:00Z');       // 18:11 local -> Maghrib -> Isha
     await at('at2300', '2026-12-20T17:00:00Z');       // 23:00 local -> Isha -> tomorrow Fajr
@@ -333,7 +349,7 @@ const shot = async (page, name) => {
 
   /* ---------------- Screenshots: Arabic RTL desktop/mobile ---------------- */
   await page.send('Emulation.clearDeviceMetricsOverride');
-  await page.evaluate(`(async () => { const d = ${D}; d.setLanguage('ar'); d.setCountry('SA'); d.settingsOpen = false; d.locationOpen = false; d.tab = 'five'; await new Promise(r => setTimeout(r, 500)); })()`);
+  await page.evaluate(`(async () => { const d = ${D}; d.setLanguage('ar'); d.setCountry('SA'); d.settingsOpen = false; d.locationOpen = false; d.tab = 'today'; await new Promise(r => setTimeout(r, 500)); })()`);
   await sleep(500);
   await shot(page, 'ar-desktop.png');
 
@@ -350,7 +366,7 @@ const shot = async (page, name) => {
     const d = ${D};
     d.setLanguage('en');
     if (!d.isLight) d.toggleTheme();
-    d.tab = 'other'; d.settingsOpen = false; d.locationOpen = false;
+    d.tab = 'today'; d.settingsOpen = false; d.locationOpen = false;
     await new Promise(r => setTimeout(r, 450));
   })()`);
   await sleep(400);
@@ -358,12 +374,17 @@ const shot = async (page, name) => {
     const d = ${D};
     const hero = document.querySelector('.hero');
     const chip = document.querySelector('.today-chip.is-current');
+    const live = document.querySelector('.timetable-row.is-live');
+    const liveEl = live ? live.querySelector('.timetable-progress span') : null;
     return {
       isLight: d.isLight, htmlClass: document.documentElement.classList.contains('light'),
       meta: document.getElementById('theme-color-meta').content,
       bodyBg: getComputedStyle(document.body).backgroundColor, bodyColor: getComputedStyle(document.body).color,
       cardBg: getComputedStyle(document.querySelector('.card')).backgroundColor,
       chipBg: chip ? getComputedStyle(chip).backgroundColor : null,
+      liveAnim: live ? getComputedStyle(live.querySelector('td')).animationName : '',
+      liveBorder: live ? getComputedStyle(live.querySelector('td')).borderTopColor : '',
+      liveBarBg: liveEl ? getComputedStyle(liveEl).backgroundImage : '',
       moonDecor: hero.querySelectorAll('.pointer-events-none').length,
       tabsBelowHero: (() => { const tl = document.querySelector('[role=tablist]'); return !!(tl && tl.closest('section[aria-labelledby="today-heading"]') && !hero.contains(tl)); })()
     };

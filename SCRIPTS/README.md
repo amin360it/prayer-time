@@ -18,7 +18,7 @@ overridden with the `CHROME_PATH` environment variable. Shared paths/constants l
 ```
 SCRIPTS/
   lib/            paths.js (project/APP_URL/Chrome/output dirs) + adhan.umd.min.js reference build
-  src/i18n/       Translation source: en.json (277 keys), <lang>.json (30 locales),
+  src/i18n/       Translation source: en.json (286 keys), <lang>.json (30 locales),
                   languages.json (metadata: code/native/english/locale/gtx/rtl),
                   overrides.json (manual corrections re-applied on every build)
   tools/          Build, asset vendoring and verification scripts
@@ -64,7 +64,7 @@ CDP. Output is plain text (`PASS`/`FAIL` lines + final result); capture it to a 
 
 | Script | What it covers |
 | --- | --- |
-| `salah-test-a.js` | **8 sections, 123 checks** — initial load/auto-location/timing; all 24 methods in browser; time simulation (boundaries, rollover, high latitude, Ramadan); custom settings persistence; corrupt/blocked storage resilience; multi-tab `storage` sync; **hero accuracy** (pre-Fajr Isha→Fajr, Fajr, sunrise→Dhuhr gap, exact Dhuhr, Maghrib, 23:00 Isha, 05:00 at 98%) with getters + DOM; **tabs/hero** (tablist below hero in prayer-times section, default `Other`, Now/Next summary + one combined chronological Other + 5-prayer strip at top of hero with Now/Next badges, no background moon, panels); **i18n/countries/RTL** (30 languages, 197 countries, `setCountry('BD')` keeps English/LTR then explicit `bn`, `setCountry('SA')` keeps Bengali then explicit Arabic, `ur` switch keeps country, reset preservation, RTL mobile 390 px drawer/select/sticky column); **light/dark mode** (toggle, `html.light`, meta theme-color, persistence, reload restore) and zero runtime errors. |
+| `salah-test-a.js` | **8 sections, 128 checks** — initial load/auto-location/timing; all 24 methods in browser; time simulation (boundaries, rollover, high latitude, Ramadan); custom settings persistence; corrupt/blocked storage resilience; multi-tab `storage` sync; **hero accuracy** (pre-Fajr Isha→Fajr, Fajr, sunrise→Dhuhr gap showing active Sunrise and Duha windows, exact Dhuhr, Maghrib, 23:00 Isha, 05:00 at 98%) with getters + DOM; **tabs/hero** (tablist below hero in prayer-times section, default `Today`, Now/Next summary pills + one combined chronological Other + 5-prayer strip at top of hero with Now/Next badges, no background moon, semantic Today table `Islamic Period | Prayer | Starts | Ends` with Awwabin, period mapping, references/notes, animated live (`currentPulseRow`/`currentSheenRow`) + next (`nextPulseRow`/`nextSheenRow`) row highlights and live progress bar, Now/Next badges matching current/next items, 30-day table); **i18n/countries/RTL** (30 languages, 197 countries, `setCountry('BD')` keeps English/LTR then explicit `bn` with tabs `আজ`/`30 দিন`, `setCountry('SA')` keeps Bengali then explicit Arabic, `ur` switch keeps country, reset preservation, RTL mobile 390 px drawer/select/sticky column); **light/dark mode** (toggle, `html.light`, meta theme-color, persistence, reload restore) and zero runtime errors. |
 | `salah-test-b.js` | **14 sections, 94 checks** — baseline Makkah; live city search UI/chooseCity (section 1, live Open-Meteo); search race/short-query handling (mocked fetch); invalid manual coordinates; manual Dhaka coords + reload (live timezone lookup); mocked GPS success with live reverse geocode; denied GPS → mocked IP fallback; `ipLocate` validation/secondary provider (mocked); total locate failure; timezone/country alias normalization; pending-lookup cancellation; timezone fallback on failure; `loadLocation` validation & default never persisted; final reload; **first-run onboarding & persistence** (fresh storage cleared on next document, mocked `ipwho.is` Karachi, Escape blocked, Urdu + country pick keeps Urdu/RTL, explicit Bengali wins, Get started, Skip, Use my current location with mocked GPS denial, `setCountry('')` + auto-locate, normal `applyLocation` never changes language/countryCode, `SA` reload keeps `dir=rtl`). Zero runtime errors. |
 | `salah-verify-all-methods.js` | Node reference script comparing all 23 preset methods computed with Adhan.js against the Aladhan API across several cities (live network). Not part of the browser suites. |
 | `salah-verify-timing.js` | Node reference script comparing method timings/Dhuhr seconds against Aladhan (live network). |
@@ -87,13 +87,19 @@ Notes for editing/test reliability:
 ## Responsive audit (`SCRIPTS/audit/`)
 
 `salah-mobile-audit2.js` runs **16 viewport widths** (300, 320, 340, 360, 375, 390, 414, 430, 480,
-640, 768, 1024, 1199, 1200, 1280, 1440 px) and checks layout for the **Other** (default), **5
-Prayers** and **30 days** tabs, hero (tablist below the hero in the prayer-times section in order Other → 5
-Prayers → 30 days; single combined `#hero-times-strip` at the top of the hero with no background moon, visible/fitting/matching chronological `heroGlance` names with current/next highlights and Now/Next badge text; no old separate strips), header/hero cards, drawer, location modal,
-starts/ends boxes, sticky table columns, compass label/tick geometry at six headings (ticks inside
-dial, labels upright/inside/non-overlapping/correctly placed) and no horizontal overflow (with and
-without seconds where applicable). It currently records **898 passes, 0 failures**, zero runtime
-errors.
+640, 768, 1024, 1199, 1200, 1280, 1440 px) and checks layout for the **Today** (default, combined
+five prayers + Other times) and **30 days** tabs, hero (tablist below the hero in the prayer-times
+section in order Today → 30 days; Now/Next pills before the single combined `#hero-times-strip` at
+the top of the hero with no background moon, visible/fitting/matching chronological `heroGlance`
+names with current/next highlights and Now/Next badge text; no old separate strips), header/hero
+cards, drawer, location modal, semantic Today timetable table (`Islamic Period | Prayer |
+Starts | Ends` fixed layout, 4 columns per row, period icon/label on every row, Arabic/name,
+single-line Starts/Ends cells with references, Other notes, Now/Next badges, Awwabin row),
+animated live row (`currentPulseRow` + `currentSheenRow` + visible elapsed progress bar) and next
+obligatory row (`nextPulseRow` + `nextSheenRow`), sticky table columns, compass label/tick
+geometry at six headings (ticks inside dial, labels upright/inside/non-overlapping/correctly
+placed) and no horizontal overflow (with and without seconds where applicable). It currently
+records **770 passes, 0 failures**, zero runtime errors.
 
 It rewrites PNGs into `SCRIPTS/output/screenshots/audit/` (clears old `.png` files there first;
 screenshots are generated for widths 320/390/768/1280). Those PNGs are tracked in git; restore them
@@ -109,7 +115,9 @@ gates (exit code 0 with `ERRORS []` is the success signal).
   fit/overflow, Escape-stays-open, option counts (30 languages / 198 country options), independent
   language/country flows (Urdu + country `BD` keeps Urdu/RTL until explicit Bengali; `SA` pick keeps
   the explicit language and only changes method/location; `setCountry('SA')` keeps Bengali until
-  explicit Arabic; combined hero strip/Now-Next badge logging), light-theme metrics + screenshots, hero state+DOM matrix across times of day (including
+  explicit Arabic; combined hero strip/Now-Next pills badge logging; combined Today timetable
+  live-row + next-row highlight/animation, period, Awwabin and progress logging), light-theme
+  metrics + screenshots, hero state+DOM matrix across times of day (including
   sunrise–Dhuhr gap and 23:00/05:00 Isha windows), RTL mobile drawer/select/table metrics, Arabic
   `COMPASS_RTL` geometry at 0/45/90/180/270° (labels upright, inside, non-overlapping, ticks inside
   dial), and runtime errors. Writes screenshots to `SCRIPTS/output/screenshots/i18n/`

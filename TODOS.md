@@ -1,8 +1,26 @@
 # TODOS.md — Open backlog
 
-Status as of 2026-12-23. The main hardening/i18n/onboarding work, UI/UX round 2, UI/UX round 3 and
-UI/UX round 4 are complete (see [PROGRESS.md](PROGRESS.md) for verification results). The items
-below are known limitations or optional follow-ups, not blockers.
+Status as of 2026-12-24. The main hardening/i18n/onboarding work and UI/UX rounds 2–6 are complete
+(see [PROGRESS.md](PROGRESS.md) for verification results). The items below are known limitations or
+optional follow-ups, not blockers.
+
+## Completed follow-up — UI/UX round 6 (Today table, Awwabin, animated Now + Next rows)
+
+- [x] Redesign the Today timetable as a semantic table (`Islamic Period | Prayer | Starts | Ends`) with fixed layout and responsive column widths; preserve all existing Today rows, notes, references, badges, light/dark, mobile and RTL behavior.
+- [x] Label every row with its Islamic period icon/text (`PERIOD_META` / `PERIOD_BY_KEY`: Night / Dawn, Day, Night (day begins), Night) and store `data-period`.
+- [x] Add **Awwabin** (`prayer_awwabin`, after Maghrib until Isha) to `otherTimes` and `TODAY_ORDER` after Maghrib, with its reference (`refAfterMaghrib`: after Maghrib), end reference (Isha) and note (`noteAwwabin`); overlapping the Maghrib window keeps Maghrib as the current obligatory prayer while only the live-key row is highlighted.
+- [x] Animate the live row with green `currentSheenRow` + `currentPulseRow` and the next obligatory prayer row with gold `nextSheenRow` + `nextPulseRow` (next row never set on Other items); preserve the live elapsed-window progress bar and reduced-motion handling; light-theme overrides use `background-image` so sheen sizing survives.
+- [x] Add 9 i18n keys (`timetablePeriod`, `timetablePrayer`, `periodNightStart`, `periodNight`, `periodDawn`, `periodDay`, `prayer_awwabin`, `refAfterMaghrib`, `noteAwwabin`) with Bengali/Arabic overrides; rebuild i18n to 30 languages × 286 keys, 0 English fallbacks.
+- [x] Update test A (128 checks), mobile audit (770 passes), i18n probe, docs; bump `CACHE_VERSION` to `salah-times-v7`; rebuild `app/` (54 files).
+
+## Completed follow-up — UI/UX round 5 (combined Today timetable + animated highlight)
+
+- [x] Combine Other + 5 Prayers into one chronological `Today` tab (`todayTimetable`, `panel-today`, `tab-today`), keeping only `Today | 30 days` tabs below the hero (default `tab: 'today'`).
+- [x] Show each item's start/end times, references/notes and Now/Next badges; keep both `fiveNote` and `otherNote` visible.
+- [x] Animate the current salah / active Other window via `is-live` (`currentPulse` + `currentSheen`) with an elapsed-window progress bar updating from the clock (pre-dawn Isha uses yesterday→today window).
+- [x] Gap hero fix: during sunrise→Dhuhr the hero mirrors the active Other window (Sunrise, then Duha/Ishraq) instead of showing Dhuhr as current or a "Now —" pill; heading, top Now pill, Starts/Ends, countdown label/progress and aria all describe that window and match the live Today card, while the gap line and Next pill/panel name Dhuhr; `currentPrayer`/`currentSalah` stay null.
+- [x] Keep explicit Now/Next Salah pills at the top of the hero before the combined glance strip.
+- [x] Update test A (126 checks), mobile audit (674 passes), i18n probe, docs; bump `CACHE_VERSION` to `salah-times-v6`; rebuild `app/`.
 
 ## Completed follow-up — UI/UX round 4 (top strip, tabs below, light/dark)
 

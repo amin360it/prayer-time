@@ -1,4 +1,4 @@
-/* Responsive audit v2 (5 Prayers / Other / 30 days tabs) for prayer-time app (headless Chrome CDP) */
+/* Responsive audit v2 (Today / 30 days tabs) for prayer-time app (headless Chrome CDP) */
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -59,7 +59,7 @@ async function setViewport(page, width, height, mobile) {
   await sleep(260);
 }
 
-/* ---------------- Five Prayers / Other panel audit ---------------- */
+/* ---------------- Today timetable audit ---------------- */
 const AUDIT_TAB = (sec, tab) => `(async () => {
   const d = ${D};
   d.settings.showSeconds = ${sec};
@@ -97,97 +97,83 @@ const AUDIT_TAB = (sec, tab) => `(async () => {
     coarse: matchMedia('(pointer: coarse)').matches, chipText: chip.textContent.replace(/\\s+/g, ' ').trim()
   };
 
-  const panels = { five: vis(document.getElementById('panel-five')), other: vis(document.getElementById('panel-other')), days: vis(document.getElementById('panel-30days')) };
+  const panels = { today: vis(document.getElementById('panel-today')), days: vis(document.getElementById('panel-30days')) };
   const tabEls = [...document.querySelectorAll('[role=tab]')];
   const tabs = tabEls.map(t => { const r = t.getBoundingClientRect(); return { id: t.id, text: t.textContent.trim(), left: rounded(r.left), right: rounded(r.right), top: rounded(r.top), bottom: rounded(r.bottom), w: Math.round(r.width), h: Math.round(r.height), selected: t.getAttribute('aria-selected'), active: t.classList.contains('is-active'), controls: t.getAttribute('aria-controls') }; });
   const activeEl = tabEls.find(t => t.classList.contains('is-active'));
   const basedOnEl = document.getElementById('based-on-bar');
   const basedOn = { visible: vis(basedOnEl), text: basedOnEl ? basedOnEl.textContent.replace(/\\s+/g, ' ').trim() : '', hasChange: !!(basedOnEl && [...basedOnEl.querySelectorAll('button')].find(b => b.textContent.trim() === 'Change' && vis(b))), rect: basedOnEl ? desc(basedOnEl) : null };
 
-  const five = [];
-  if (panels.five) {
-    for (const c of [...document.querySelectorAll('#panel-five .prayer-card')].filter(vis)) {
-      const cs = getComputedStyle(c); const r = c.getBoundingClientRect();
-      const pad = { left: r.left + parseFloat(cs.paddingLeft), right: r.right - parseFloat(cs.paddingRight), top: r.top + parseFloat(cs.paddingTop), bottom: r.bottom - parseFloat(cs.paddingBottom) };
-      const nameEl = c.querySelector('.prayer-name'); const arEl = c.querySelector('.prayer-arabic'); const refEl = c.querySelector('.window-ref'); const iconEl = c.querySelector('.icon-tile');
-      const rows = [...c.querySelectorAll('.window-row')].map(row => {
-        const rr = row.getBoundingClientRect(); const rc = getComputedStyle(row); const label = row.querySelector('.window-label'); const timeEl = row.querySelector('.window-time');
-        const lr = label.getBoundingClientRect(), tr = timeEl.getBoundingClientRect(), tcs = getComputedStyle(timeEl);
+  const textOf = (el) => el ? el.textContent.replace(/\\s+/g, ' ').trim() : '';
+  const table = panels.today ? document.querySelector('#panel-today .timetable-table') : null;
+  const tableInfo = table && vis(table) ? (() => {
+    const tr = table.getBoundingClientRect();
+    const ths = [...table.querySelectorAll('thead th')].filter(vis);
+    return {
+      left: rounded(tr.left), right: rounded(tr.right), top: rounded(tr.top), bottom: rounded(tr.bottom), width: rounded(tr.width),
+      headCells: ths.map(th => textOf(th)),
+      fits: tr.left >= -0.8 && tr.right <= vw + 0.8 && table.scrollWidth <= table.clientWidth + 1,
+      layout: getComputedStyle(table).tableLayout
+    };
+  })() : null;
+  const rows = [];
+  if (table && vis(table)) {
+    for (const tb of [...table.querySelectorAll('tbody.timetable-item')].filter(vis)) {
+      const row = tb.querySelector('.timetable-row');
+      if (!row || !vis(row)) continue;
+      const tds = [...row.querySelectorAll(':scope > td')];
+      const rr = row.getBoundingClientRect(); const tr = table.getBoundingClientRect();
+      const cells = tds.map(td => { const r = td.getBoundingClientRect(); const cs = getComputedStyle(td); return { el: td, left: r.left, right: r.right, top: r.top, bottom: r.bottom, padL: parseFloat(cs.paddingLeft), padR: parseFloat(cs.paddingRight), padT: parseFloat(cs.paddingTop), padB: parseFloat(cs.paddingBottom) }; });
+      const cb = (c) => ({ left: c.left + c.padL, right: c.right - c.padR, top: c.top + c.padT, bottom: c.bottom - c.padB });
+      const inCell = (el, c, pad) => { if (!el || !vis(el) || !c) return false; const r = el.getBoundingClientRect(), b = cb(c); const p = pad === undefined ? 0.8 : pad; return r.left >= b.left - p && r.right <= b.right + p && r.top >= b.top - p && r.bottom <= b.bottom + p; };
+      const c0 = cells[0], c1 = cells[1], c2 = cells[2], c3 = cells[3];
+      const periodEl = row.querySelector('.period-label'), periodIcon = row.querySelector('.period-icon');
+      const nameEl = row.querySelector('.prayer-name'), arEl = row.querySelector('.prayer-arabic');
+      const badgeEl = [...row.querySelectorAll('.badge-now, .badge-next')].find(vis);
+      const timeInfo = (cell, timeEl, subEl) => {
+        if (!cell || !timeEl || !subEl) return { ok: false };
+        const tcs = getComputedStyle(timeEl); const trr = timeEl.getBoundingClientRect(), sr = subEl.getBoundingClientRect(); const b = cb(cell);
         const lineH = parseFloat(tcs.lineHeight) || parseFloat(tcs.fontSize) * 1.5;
-        return {
-          label: label.textContent.trim(), time: timeEl.textContent.trim(),
-          innerOk: lr.left >= rr.left + parseFloat(rc.paddingLeft) - 0.8 && tr.right <= rr.right - parseFloat(rc.paddingRight) + 0.8 && lr.top >= rr.top - 0.8 && tr.bottom <= rr.bottom + 0.8,
-          timeNowrap: tcs.whiteSpace === 'nowrap', timeLines: Math.round(tr.height / lineH), timeW: rounded(tr.width), rowW: rounded(rr.width),
-          overlap: intersects(lr, tr), rowInside: rr.left >= pad.left - 0.8 && rr.right <= pad.right + 0.8,
-          labelLeft: rounded(lr.left - rr.left)
+        const timeFits = timeEl.scrollWidth <= timeEl.clientWidth + 1 && trr.left >= b.left - 0.8 && trr.right <= b.right + 0.8;
+        const subFits = subEl.scrollWidth <= subEl.clientWidth + 1 && sr.left >= b.left - 0.8 && sr.right <= b.right + 0.8 && sr.top >= b.top - 0.8 && sr.bottom <= b.bottom + 0.8;
+        const ok = timeFits && subFits && inCell(timeEl, cell) && inCell(subEl, cell) && tcs.whiteSpace === 'nowrap' && Math.round(trr.height / lineH) === 1 && subEl.textContent.trim().length > 0;
+        return { ok, time: textOf(timeEl), sub: textOf(subEl), nowrap: tcs.whiteSpace === 'nowrap', lines: Math.round(trr.height / lineH), timeFits, subFits };
+      };
+      const start = timeInfo(c2, c2 && c2.el.querySelector('.window-time'), c2 && c2.el.querySelector('.window-sub'));
+      const end = timeInfo(c3, c3 && c3.el.querySelector('.window-time'), c3 && c3.el.querySelector('.window-sub'));
+      const noteRow = tb.querySelector('.timetable-note-row'); const noteEl = noteRow ? noteRow.querySelector('.other-note') : null;
+      const noteVis = !!(noteEl && vis(noteEl)); const nr = noteVis ? noteEl.getBoundingClientRect() : null;
+      const noteOk = !noteVis || (nr.left >= tr.left - 0.8 && nr.right <= tr.right + 0.8 && noteEl.scrollWidth <= noteEl.clientWidth + 1);
+      const live = row.classList.contains('is-live');
+      const isNext = row.classList.contains('is-next') && !live;
+      const anim = c0 ? getComputedStyle(c0.el).animationName : '';
+      const progressEl = row.querySelector('.timetable-progress'); const progressVis = vis(progressEl);
+      let progress = null;
+      if (progressVis) {
+        const barSpan = progressEl.querySelector('span'); const pr = progressEl.getBoundingClientRect(), sr = barSpan.getBoundingClientRect(); const pcell = cb(c1);
+        progress = {
+          role: progressEl.getAttribute('role'), now: progressEl.getAttribute('aria-valuenow'),
+          min: progressEl.getAttribute('aria-valuemin'), max: progressEl.getAttribute('aria-valuemax'),
+          aria: progressEl.getAttribute('aria-label') || '',
+          widthPct: parseFloat(barSpan.style.width || 'NaN'), barW: rounded(sr.width), trackW: rounded(pr.width),
+          inside: pr.left >= pcell.left - 0.8 && pr.right <= pcell.right + 0.8 && pr.top >= pcell.top - 0.8 && pr.bottom <= pcell.bottom + 0.8 && sr.left >= pr.left - 0.8 && sr.right <= pr.right + 0.8 && sr.bottom <= pr.bottom + 0.8
         };
-      });
-      const stray = [];
-      for (const el of c.querySelectorAll('*')) {
-        if (!vis(el)) continue; const er = el.getBoundingClientRect();
-        if (er.left < r.left - 0.8 || er.right > r.right + 0.8) stray.push(desc(el));
       }
-      const badge = [...c.querySelectorAll('.badge-next, .badge-now, .svg-14')].find(vis);
-      five.push({
-        name: nameEl.textContent.trim(), arabic: arEl.textContent.trim(), ref: refEl.textContent.trim(), rows,
-        w: rounded(r.width), h: rounded(r.height), nameInside: contains(pad, boxOf(nameEl)), arabicInside: contains(pad, boxOf(arEl)),
-        refInside: contains(pad, boxOf(refEl)), refOverflow: refEl.scrollWidth > refEl.clientWidth + 1,
-        iconInside: contains(pad, boxOf(iconEl)),
-        badge: badge ? { cls: String(badge.className.baseVal !== undefined ? badge.className.baseVal : badge.className), inside: contains(pad, boxOf(badge)) } : null,
-        cls: c.className, stray, rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      const periodOk = !!(periodEl && periodIcon && inCell(periodEl, c0) && inCell(periodIcon, c0) && !intersects(boxOf(periodEl), boxOf(periodIcon)) && periodEl.scrollWidth <= periodEl.clientWidth + 1 && periodIcon.getBoundingClientRect().width > 0 && textOf(periodEl).length > 0);
+      const nameOk = !!(nameEl && arEl && inCell(nameEl, c1) && inCell(arEl, c1) && textOf(nameEl).length > 0 && textOf(arEl).length > 0);
+      const badge = badgeEl ? { text: textOf(badgeEl), inside: inCell(badgeEl, c1), overlapName: intersects(boxOf(badgeEl), boxOf(nameEl)), overlapArabic: intersects(boxOf(badgeEl), boxOf(arEl)) } : null;
+      rows.push({
+        key: row.getAttribute('data-key'), kind: row.getAttribute('data-kind'), period: textOf(periodEl), name: textOf(nameEl), arabic: textOf(arEl),
+        cols: tds.length, periodOk, nameOk, start, end, badge, note: noteVis ? textOf(noteEl) : '', noteOk,
+        cellOverflow: !cells.length || !cells.every(c => c.el.scrollWidth <= c.el.clientWidth + 1),
+        rowInside: rr.left >= tr.left - 0.8 && rr.right <= tr.right + 0.8 && rr.top >= tr.top - 0.8 && rr.bottom <= tr.bottom + 0.8,
+        live, isCurrent: row.classList.contains('is-current'), isNext, anim, progress
       });
     }
   }
-  let fivePairOverlap = null;
-  for (let i = 0; i < five.length; i++) for (let j = i + 1; j < five.length; j++) if (intersects(five[i].rect, five[j].rect)) fivePairOverlap = five[i].name + '~' + five[j].name;
-  const fiveGrid = document.querySelector('#panel-five .five-grid');
-  const fiveCols = fiveGrid && vis(fiveGrid) ? getComputedStyle(fiveGrid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
-  const fiveNote = panels.five ? [...document.querySelectorAll('#panel-five > p')].filter(vis).map(p => p.textContent.trim()) : [];
-
-  const other = [];
-  if (panels.other) {
-    for (const c of [...document.querySelectorAll('#panel-other .extra-card')].filter(vis)) {
-      const cs = getComputedStyle(c); const r = c.getBoundingClientRect();
-      const pad = { left: r.left + parseFloat(cs.paddingLeft), right: r.right - parseFloat(cs.paddingRight), top: r.top + parseFloat(cs.paddingTop), bottom: r.bottom - parseFloat(cs.paddingBottom) };
-      const iconEl = c.querySelector('.icon-tile'); const nameEl = c.querySelector('.prayer-name'); const arEl = c.querySelector('.prayer-arabic'); const noteEl = c.querySelector('.other-note');
-      const ir = iconEl.getBoundingClientRect(), noteR = noteEl.getBoundingClientRect();
-      const textCol = nameEl.parentElement.getBoundingClientRect();
-      const boxes = [...c.querySelectorAll('.time-box')].map(b => {
-        const br2 = b.getBoundingClientRect(); const bcs = getComputedStyle(b);
-        const label = b.querySelector('.window-label'), timeEl = b.querySelector('.window-time'), subEl = b.querySelector('.window-sub');
-        const lr = label.getBoundingClientRect(), tr = timeEl.getBoundingClientRect(), sr = subEl.getBoundingClientRect(), tcs = getComputedStyle(timeEl);
-        const lineH = parseFloat(tcs.lineHeight) || parseFloat(tcs.fontSize) * 1.5;
-        const innerL = br2.left + parseFloat(bcs.paddingLeft), innerR = br2.right - parseFloat(bcs.paddingRight), innerT = br2.top + parseFloat(bcs.paddingTop), innerB = br2.bottom - parseFloat(bcs.paddingBottom);
-        return {
-          label: label.textContent.trim(), time: timeEl.textContent.trim(), sub: subEl.textContent.trim(),
-          inside: lr.left >= innerL - 0.8 && lr.top >= innerT - 0.8 && tr.left >= innerL - 0.8 && tr.right <= innerR + 0.8 && tr.top >= innerT - 0.8 && tr.bottom <= innerB + 0.8 && sr.left >= innerL - 0.8 && sr.right <= innerR + 0.8 && sr.bottom <= innerB + 0.8,
-          timeNowrap: tcs.whiteSpace === 'nowrap', timeLines: Math.round(tr.height / lineH),
-          timeW: rounded(tr.width), innerW: rounded(innerR - innerL), timeFits: tr.width <= (innerR - innerL) + 0.8,
-          subOverflow: subEl.scrollWidth > subEl.clientWidth + 1 || sr.right > innerR + 0.8,
-          w: rounded(br2.width), h: rounded(br2.height)
-        };
-      });
-      const header = c.querySelector('.extra-card-header'); const hr = header.getBoundingClientRect();
-      const badgeEl = [...c.querySelectorAll('.badge-now, .badge-next')].find(vis);
-      const stray = [];
-      for (const el of c.querySelectorAll('*')) { if (!vis(el)) continue; const er = el.getBoundingClientRect(); if (er.left < r.left - 0.8 || er.right > r.right + 0.8) stray.push(desc(el)); }
-      other.push({
-        name: nameEl.textContent.trim(), arabic: arEl.textContent.trim(), note: noteEl.textContent.trim(), boxes, w: rounded(r.width), h: rounded(r.height), cls: c.className, stray,
-        iconTextOverlap: intersects(ir, textCol) && textCol.left < ir.right - 0.5,
-        nameInside: contains(pad, boxOf(nameEl)) && contains(pad, boxOf(arEl)), noteInside: contains(pad, noteR), noteOverflow: noteEl.scrollWidth > noteEl.clientWidth + 1,
-        headerInside: hr.right <= pad.right + 0.8 && hr.left >= pad.left - 0.8,
-        badge: badgeEl ? { text: badgeEl.textContent.trim(), inside: contains(pad, boxOf(badgeEl)), overlapText: intersects(boxOf(badgeEl), textCol) } : null,
-        boxesEqual: boxes.length === 2 && Math.abs(boxes[0].w - boxes[1].w) <= 1,
-        rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
-      });
-    }
-  }
-  let otherPairOverlap = null;
-  for (let i = 0; i < other.length; i++) for (let j = i + 1; j < other.length; j++) if (intersects(other[i].rect, other[j].rect)) otherPairOverlap = other[i].name + '~' + other[j].name;
-  const otherGrid = document.querySelector('#panel-other .other-grid');
-  const otherCols = otherGrid && vis(otherGrid) ? getComputedStyle(otherGrid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
-  const otherNote = panels.other ? [...document.querySelectorAll('#panel-other > p')].filter(vis).map(p => p.textContent.trim()) : [];
-  const timeBoxesVisible = [...document.querySelectorAll('#panel-other .time-box')].filter(vis).length;
+  const notes = panels.today ? [...document.querySelectorAll('#panel-today .timetable-notes p')].filter(vis).map(p => p.textContent.trim()) : [];
+  const liveKeys = rows.filter(r => r.live).map(r => r.key);
+  const nextKeys = rows.filter(r => r.isNext).map(r => r.key);
 
   const heroEl = document.querySelector('.hero');
   const heroTl = document.querySelector('section[aria-labelledby="today-heading"] [role=tablist]');
@@ -196,22 +182,23 @@ const AUDIT_TAB = (sec, tab) => `(async () => {
   const stripChips = heroStrip ? [...heroStrip.querySelectorAll('.today-chip')] : [];
   const stripR = heroStrip ? heroStrip.getBoundingClientRect() : null;
   const heroR = heroEl ? heroEl.getBoundingClientRect() : null;
+  const expLiveKey = d.currentSalah ? d.currentSalah.key : ((d.otherTimes.find(o => o.isNow) || {}).key || null);
   const heroExpected = (() => {
     const om = Object.create(null);
     d.otherTimes.forEach(o => { om[o.key] = o; });
     const pm = Object.create(null);
     d.fivePrayers.forEach(p => { pm[p.key] = p; });
-    const order = ['imsak', 'fajr', 'sunrise', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'night', 'witr'];
+    const order = ['imsak', 'fajr', 'sunrise', 'duha', 'dhuhr', 'asr', 'maghrib', 'awwabin', 'isha', 'night', 'witr'];
     if (om.tarawih) order.push('tarawih');
     order.push('tahajjud');
     const next = d.hero && d.hero.next;
     return order.map(key => {
       if (pm[key]) {
         const p = pm[key];
-        return { name: p.name, cur: !!p.isCurrent, next: !!(next && next.key === key && !p.passed && !p.isCurrent) };
+        return { name: p.name, cur: key === expLiveKey, next: key !== expLiveKey && !!(next && next.key === key && !p.passed && !p.isCurrent) };
       }
       const o = om[key];
-      return o ? { name: o.name, cur: !!o.isNow, next: !!o.isNext } : null;
+      return o ? { name: o.name, cur: key === expLiveKey, next: false } : null;
     }).filter(Boolean);
   })();
   const hero = {
@@ -219,6 +206,7 @@ const AUDIT_TAB = (sec, tab) => `(async () => {
     belowHero: !!(heroTl && heroEl && (heroEl.compareDocumentPosition(heroTl) & Node.DOCUMENT_POSITION_FOLLOWING) && heroTl.closest('section[aria-labelledby="today-heading"]')),
     tabsText: heroTl ? [...heroTl.querySelectorAll('[role=tab]')].map(t => t.textContent.trim()).join('|') : '',
     stripAtTop: !!(heroStrip && heroH1 && (heroStrip.compareDocumentPosition(heroH1) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    nowNextPillAtTop: (() => { const p = document.querySelector('.hero-pill-now'); return !!(p && heroStrip && (p.compareDocumentPosition(heroStrip) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
     decorCount: heroEl ? heroEl.querySelectorAll('.pointer-events-none').length : 0,
     stripVisible: vis(heroStrip),
     stripFit: !!(stripR && heroR && stripR.left >= heroR.left - 0.8 && stripR.right <= heroR.right + 0.8),
@@ -237,8 +225,7 @@ const AUDIT_TAB = (sec, tab) => `(async () => {
   return {
     vw, vh, tab: '${tab}', sec: ${sec}, docWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth, pageOverflow: document.documentElement.scrollWidth > vw + 0.5 || document.body.scrollWidth > vw + 0.5, badOverflow: badOverflow.slice(0, 6),
     hdr, panels, tabs, basedOn, activeTab: activeEl ? activeEl.textContent.trim() : '', selectedCount: tabs.filter(t => t.selected === 'true').length,
-    five, fivePairOverlap, fiveCols, fiveNote,
-    other, otherPairOverlap, otherCols, otherNote, timeBoxesVisible, hero
+    table: tableInfo, rows, notes, liveKeys, nextKeys, expLiveKey, hero
   };
 })()`;
 
@@ -287,7 +274,7 @@ const DAYS_MEASURE = `(() => {
     rowIssues: rowIssues.slice(0, 6), todayBadges,
     basedOnVisible: !!basedOn && basedOn.offsetParent !== null, basedOnText: basedOn ? basedOn.textContent.replace(/\\s+/g, ' ').trim() : '',
     startEndText: startEndLabel ? startEndLabel.textContent.replace(/\\s+/g, ' ').trim() : '',
-    panels: { five: document.getElementById('panel-five').offsetParent !== null, other: document.getElementById('panel-other').offsetParent !== null, days: document.getElementById('panel-30days').offsetParent !== null },
+    panels: { today: document.getElementById('panel-today').offsetParent !== null, days: document.getElementById('panel-30days').offsetParent !== null },
     activeTab: (document.querySelector('[role=tab].is-active') || {}).textContent ? document.querySelector('[role=tab].is-active').textContent.trim() : '',
     sec: ${D}.settings.showSeconds
   };
@@ -464,82 +451,72 @@ const MODAL_AUDIT = `(async () => {
     { w: 1024, h: 900, mobile: false, full: false }, { w: 1199, h: 900, mobile: false, full: false }, { w: 1200, h: 900, mobile: false, full: false },
     { w: 1280, h: 900, mobile: false, full: false }, { w: 1440, h: 900, mobile: false, full: false }
   ];
-  const TABS = 'Other|5 Prayers|30 days';
-  const FIVE_NAMES = 'Fajr|Dhuhr|Asr|Maghrib|Isha';
-  const OTHER_NAMES = 'Imsak|Sunrise|Duha / Ishraq|Night & Islamic midnight|Witr|Tahajjud / Qiyam';
+  const TABS = 'Today|30 days';
+  const TODAY_BASE = 'Imsak|Fajr|Sunrise|Duha / Ishraq|Dhuhr|Asr|Maghrib|Awwabin|Isha|Night & Islamic midnight|Witr|Tahajjud / Qiyam';
+  const TODAY_RAMADAN = 'Imsak|Fajr|Sunrise|Duha / Ishraq|Dhuhr|Asr|Maghrib|Awwabin|Isha|Night & Islamic midnight|Witr|Tarawih|Tahajjud / Qiyam';
   const TIME_RE = /^\d{1,2}:\d{2}(:\d{2})? (AM|PM)$/;
   const SHOT_WIDTHS = new Set([320, 390, 768, 1280]);
+  const PERIOD_EXPECT = { imsak: 'Night / Dawn', fajr: 'Night / Dawn', sunrise: 'Day', duha: 'Day', dhuhr: 'Day', asr: 'Day', maghrib: 'Night (day begins)', awwabin: 'Night', isha: 'Night', night: 'Night', witr: 'Night', tarawih: 'Night', tahajjud: 'Night' };
 
   for (const vp of viewports) {
     const W = vp.w, H = vp.h;
     console.log('\n================ VIEWPORT ' + W + ' x ' + H + (vp.mobile ? ' (mobile)' : ' (desktop)') + ' ================');
     await setViewport(page, W, H, vp.mobile);
-    const expFiveCols = W < 480 ? 1 : W < 768 ? 2 : W < 1200 ? 3 : 5;
-    const expOtherCols = W < 640 ? 1 : W < 1024 ? 2 : 3;
 
     for (const sec of [false, true]) {
       const tag = W + 'px' + (sec ? ' [sec]' : '');
 
-      /* ---------- 5 Prayers ---------- */
-      const f = await page.evaluate(AUDIT_TAB(sec, 'five'));
-      if (!sec) console.log('  pointer coarse=' + f.hdr.coarse + ', five cols=' + f.fiveCols + ' (exp ' + expFiveCols + '), other cols=' + expOtherCols + ' (exp ' + expOtherCols + '), tabs=' + f.tabs.map(t => t.text + ' ' + t.w + 'x' + t.h).join(', '));
-      check(tag + ' [5P]: no page horizontal overflow', !f.pageOverflow && f.badOverflow.length === 0, { doc: f.docWidth, body: f.bodyWidth, vw: f.vw, bad: f.badOverflow });
-      check(tag + ' [5P]: header brand/location/icons fit with no overlap', !f.hdr.overlap && f.hdr.rightMost <= W - 8 + 0.6 && f.hdr.chipNameClient > 24, f.hdr);
-      if (W <= 768 && sec) check(tag + ' [5P]: touch header icon buttons >= 44px', !f.hdr.coarse || f.hdr.icons.every(s => s.split('x').every(n => +n >= 44)), f.hdr.icons);
-      check(tag + ' [5P]: only the 5-prayer panel is visible', f.panels.five && !f.panels.other && !f.panels.days, f.panels);
-      const tabOk = f.tabs.length === 3 && f.tabs.map(t => t.text).join('|') === TABS && f.activeTab === '5 Prayers' && f.selectedCount === 1 && f.tabs[1].selected === 'true' && f.tabs[1].active && f.tabs[1].controls === 'panel-five';
-      check(tag + ' [5P]: tabs read "Other | 5 Prayers | 30 days"; 5 Prayers active/selected', tabOk, f.tabs);
+      /* ---------- Today (combined five prayers + Other times table) ---------- */
+      const f = await page.evaluate(AUDIT_TAB(sec, 'today'));
+      if (!sec) console.log('  pointer coarse=' + f.hdr.coarse + ', today rows=' + f.rows.length + ', live=' + f.liveKeys.join(',') + ', next=' + f.nextKeys.join(',') + ', tabs=' + f.tabs.map(t => t.text + ' ' + t.w + 'x' + t.h).join(', '));
+      check(tag + ' [Today]: no page horizontal overflow', !f.pageOverflow && f.badOverflow.length === 0, { doc: f.docWidth, body: f.bodyWidth, vw: f.vw, bad: f.badOverflow });
+      check(tag + ' [Today]: header brand/location/icons fit with no overlap', !f.hdr.overlap && f.hdr.rightMost <= W - 8 + 0.6 && f.hdr.chipNameClient > 24, f.hdr);
+      if (W <= 768 && sec) check(tag + ' [Today]: touch header icon buttons >= 44px', !f.hdr.coarse || f.hdr.icons.every(s => s.split('x').every(n => +n >= 44)), f.hdr.icons);
+      check(tag + ' [Today]: only the Today panel is visible', f.panels.today && !f.panels.days, f.panels);
+      const tabOk = f.tabs.length === 2 && f.tabs.map(t => t.text).join('|') === TABS && f.activeTab === 'Today' && f.selectedCount === 1 && f.tabs[0].selected === 'true' && f.tabs[0].active && f.tabs[0].controls === 'panel-today';
+      check(tag + ' [Today]: tabs read "Today | 30 days"; Today active/selected', tabOk, f.tabs);
       const tabGeom = f.tabs.every(t => t.left >= -0.5 && t.right <= W - 7.5 && t.w >= 40) && Math.max(...f.tabs.map(t => t.top)) - Math.min(...f.tabs.map(t => t.top)) <= 1 && f.tabs.every((t, i) => i === 0 || t.left >= f.tabs[i - 1].right - 0.5);
-      check(tag + ' [5P]: 3 tabs sit on one row inside viewport (no wrap/clip)', tabGeom, f.tabs);
-      check(tag + ' [5P]: tabs are touch-sized (>=40px high) on coarse pointers', !f.hdr.coarse || f.tabs.every(t => t.h >= 40), f.tabs.map(t => t.h));
-      check(tag + ' [5P]: "Based on" bar visible with method, Change and GMT offset', f.basedOn.visible && f.basedOn.hasChange && /Based on:/.test(f.basedOn.text) && /GMT\+05:30/.test(f.basedOn.text) && f.basedOn.rect.left >= -0.5 && f.basedOn.rect.right <= W + 0.5, f.basedOn);
-      check(tag + ' [5P]: 5 cards (Fajr, Dhuhr, Asr, Maghrib, Isha) in ' + expFiveCols + ' column(s)', f.five.length === 5 && f.five.map(c => c.name).join('|') === FIVE_NAMES && f.fiveCols === expFiveCols && !f.fivePairOverlap, { names: f.five.map(c => c.name), cols: f.fiveCols, overflowX: f.badOverflow, pair: f.fivePairOverlap });
-      const badFive = f.five.filter(c => {
+      check(tag + ' [Today]: 2 tabs sit on one row inside viewport (no wrap/clip)', tabGeom, f.tabs);
+      check(tag + ' [Today]: tabs are touch-sized (>=40px high) on coarse pointers', !f.hdr.coarse || f.tabs.every(t => t.h >= 40), f.tabs.map(t => t.h));
+      check(tag + ' [Today]: "Based on" bar visible with method, Change and GMT offset', f.basedOn.visible && f.basedOn.hasChange && /Based on:/.test(f.basedOn.text) && /GMT\+05:30/.test(f.basedOn.text) && f.basedOn.rect.left >= -0.5 && f.basedOn.rect.right <= W + 0.5, f.basedOn);
+      check(tag + ' [Today]: table has 4 columns "Islamic Period | Prayer | Starts | Ends", fixed layout and fits viewport width', !!f.table && f.table.headCells.join('|') === 'Islamic Period|Prayer|Starts|Ends' && f.table.fits && f.table.layout === 'fixed', f.table);
+      const rowNames = f.rows.map(r => r.name).join('|');
+      check(tag + ' [Today]: 12 rows (or 13 in Ramadan) in chronological order incl. Awwabin', rowNames === TODAY_BASE || rowNames === TODAY_RAMADAN, f.rows.map(r => r.name));
+      const periodBad = f.rows.filter(r => r.period !== PERIOD_EXPECT[r.key]);
+      check(tag + ' [Today]: Islamic period column labels every row (Night / Dawn, Day, Night (day begins), Night)', periodBad.length === 0 && f.rows.every(r => r.periodOk), { rows: f.rows.map(r => r.key + ':' + r.period), bad: periodBad });
+      const badRows = f.rows.filter(r => {
         const timeRe = sec ? /^\d{1,2}:\d{2}:\d{2} (AM|PM)$/ : /^\d{1,2}:\d{2} (AM|PM)$/;
-        return !(c.rows.length === 2 && c.rows[0].label === 'Starts' && c.rows[1].label === 'Ends' &&
-          c.rows.every(rw => timeRe.test(rw.time) && rw.innerOk && rw.timeNowrap && rw.timeLines === 1 && !rw.overlap && rw.rowInside && rw.labelLeft >= 4) &&
-          /→/.test(c.ref) && c.nameInside && c.arabicInside && c.refInside && !c.refOverflow && c.iconInside &&
-          (!c.badge || c.badge.inside) && c.stray.length === 0);
+        const noteOk = r.kind === 'other' ? (r.note.length > 20 && r.noteOk) : !r.note;
+        return !(r.cols === 4 && r.periodOk && r.nameOk && r.start.ok && r.end.ok && timeRe.test(r.start.time) && timeRe.test(r.end.time) && r.start.sub.length > 0 && r.end.sub.length > 0 &&
+          !r.cellOverflow && r.rowInside && noteOk && (!r.badge || (r.badge.inside && !r.badge.overlapName && !r.badge.overlapArabic)));
       });
-      check(tag + ' [5P]: every card shows Starts + Ends times on one line inside their rows, refs intact, no stray text', badFive.length === 0, badFive.length ? badFive : f.five.map(c => c.name + ' ' + c.rows.map(r => r.label[0] + ':' + r.time + '(' + Math.round(r.timeW) + 'px)').join(' ') + ' ref=' + c.ref));
-      check(tag + ' [5P]: footnote explains start/end windows and is visible', f.fiveNote.length === 1 && /starts and ends/.test(f.fiveNote[0]), f.fiveNote);
-      if (sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-five-sec.png');
-      if (!sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-five.png');
-      if (sec && vp.full) await screenshot(page, 'w' + W + '-five-full-sec.png', { full: true });
+      check(tag + ' [Today]: every row shows period icon/label, prayer name/arabic, single-line start/end times with refs, Other notes and clear badges', badRows.length === 0, badRows.length ? badRows : f.rows.map(r => r.key + ' [' + r.start.time + '|' + r.end.time + ']' + (r.badge ? ' ' + r.badge.text : '')));
+      const live = f.rows.find(r => r.live);
+      check(tag + ' [Today]: exactly the current salah/active Other window is live with animated pulse + sheen and elapsed progress bar', f.liveKeys.length === 1 && f.liveKeys[0] === f.expLiveKey && !!live && live.isCurrent &&
+        /currentPulseRow/.test(live.anim) && /currentSheenRow/.test(live.anim) && !!live.progress &&
+        live.progress.role === 'progressbar' && live.progress.min === '0' && live.progress.max === '100' && +live.progress.now >= 0 && +live.progress.now <= 100 &&
+        live.progress.widthPct >= 0 && live.progress.widthPct <= 100 && live.progress.inside && live.progress.trackW > 20 && /prayer window|Progress/.test(live.progress.aria),
+        { liveKeys: f.liveKeys, exp: f.expLiveKey, live });
+      const nextRows = f.rows.filter(r => r.isNext);
+      check(tag + ' [Today]: next salah row (when present) carries animated gold pulse + sheen; at most one next row', nextRows.length <= 1 && f.nextKeys.length === nextRows.length && nextRows.every(r => /nextPulseRow/.test(r.anim) && /nextSheenRow/.test(r.anim)), { keys: f.nextKeys, anim: nextRows.map(r => r.anim) });
+      check(tag + ' [Today]: both footnotes visible and every Other row has its note row', f.notes.length === 2 && /obligatory prayer/.test(f.notes[0]) && /Imsak/.test(f.notes[1]) && f.rows.filter(r => r.kind === 'other').every(r => r.note.length > 20), { notes: f.notes, otherNotes: f.rows.filter(r => r.kind === 'other').map(r => r.key + ':' + r.note.length) });
+      if (sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-today-sec.png');
+      if (!sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-today.png');
+      if (sec && vp.full) await screenshot(page, 'w' + W + '-today-full-sec.png', { full: true });
 
-      /* ---------- Other ---------- */
-      const o = await page.evaluate(AUDIT_TAB(sec, 'other'));
-      check(tag + ' [Other]: no page horizontal overflow', !o.pageOverflow && o.badOverflow.length === 0, { doc: o.docWidth, body: o.bodyWidth, vw: o.vw, bad: o.badOverflow });
-      check(tag + ' [Other]: header brand/location/icons fit with no overlap', !o.hdr.overlap && o.hdr.rightMost <= W - 8 + 0.6 && o.hdr.chipNameClient > 24, o.hdr);
-      check(tag + ' [Other]: only the Other panel is visible', !o.panels.five && o.panels.other && !o.panels.days, o.panels);
-      check(tag + ' [Other]: tabs stay on one row inside viewport, Other active/selected', o.tabs.map(t => t.text).join('|') === TABS && o.activeTab === 'Other' && o.selectedCount === 1 && o.tabs[0].selected === 'true' && o.tabs[0].active && o.tabs[0].controls === 'panel-other' && o.tabs.every(t => t.left >= -0.5 && t.right <= W - 7.5 && t.w >= 40) && Math.max(...o.tabs.map(t => t.top)) - Math.min(...o.tabs.map(t => t.top)) <= 1, o.tabs);
-      check(tag + ' [Other]: "Based on" bar remains visible with Change button', o.basedOn.visible && o.basedOn.hasChange && /GMT\+05:30/.test(o.basedOn.text) && o.basedOn.rect.right <= W + 0.5, o.basedOn);
-      check(tag + ' [Other]: 6 cards (Imsak, Sunrise, Duha, Night, Witr, Tahajjud) in ' + expOtherCols + ' column(s)', o.other.length === 6 && o.other.map(c => c.name).join('|') === OTHER_NAMES && o.otherCols === expOtherCols && !o.otherPairOverlap, { names: o.other.map(c => c.name), cols: o.otherCols, pair: o.otherPairOverlap });
-      const badOther = o.other.filter(c => {
-        const timeRe = sec ? /^\d{1,2}:\d{2}:\d{2} (AM|PM)$/ : /^\d{1,2}:\d{2} (AM|PM)$/;
-        return !(c.boxes.length === 2 && c.boxes[0].label === 'Starts' && c.boxes[1].label === 'Ends' &&
-          c.boxes.every(b => timeRe.test(b.time) && b.inside && b.timeNowrap && b.timeLines === 1 && b.timeFits && !b.subOverflow && b.sub.length > 0) &&
-          c.boxesEqual && c.nameInside && c.headerInside && !c.iconTextOverlap && c.noteInside && !c.noteOverflow && c.note.length > 20 &&
-          (!c.badge || (c.badge.inside && !c.badge.overlapText)) && c.stray.length === 0);
-      });
-      check(tag + ' [Other]: every card shows Starts + Ends boxes (times on one line, refs + note intact, badges clear)', badOther.length === 0, badOther.length ? badOther : o.other.map(c => c.name + ' [' + c.boxes.map(b => b.label[0] + ':' + b.time + '/' + Math.round(b.timeW) + '≤' + Math.round(b.innerW)).join(' ') + ']' + (c.badge ? ' ' + c.badge.text : '')));
-      check(tag + ' [Other]: 12 visible time boxes (Starts/Ends per card) and footnote visible', o.timeBoxesVisible === 12 && o.otherNote.length === 1 && /Imsak/.test(o.otherNote[0]) && /Duha/.test(o.otherNote[0]), { boxes: o.timeBoxesVisible, note: o.otherNote });
       if (!sec) {
-        const h = o.hero;
-        check(W + 'px [hero]: tabs sit below the hero in the prayer-times section ("Other | 5 Prayers | 30 days"); one combined Other + prayer strip at top of hero (no moon) matches data with Now/Next badges, no overflow',
-          !h.inHero && h.belowHero && h.tabsText === TABS && h.stripAtTop && h.decorCount === 0 && h.singleStrip && h.stripVisible && h.stripFit && h.names.join('|') === h.expNames.join('|') && h.names.length >= 11 && h.highlights.every((x, i) => x.cur === h.expCur[i] && x.next === h.expNext[i]) && h.badges.join('|') === h.expBadges.join('|') && h.chipH.every(x => x >= 24 && x <= 56),
+        const h = f.hero;
+        check(W + 'px [hero]: tabs sit below the hero in the prayer-times section ("Today | 30 days"); Now/Next pills and one combined strip at top of hero (no moon) match data, no overflow',
+          !h.inHero && h.belowHero && h.tabsText === TABS && h.stripAtTop && h.nowNextPillAtTop && h.decorCount === 0 && h.singleStrip && h.stripVisible && h.stripFit && h.names.join('|') === h.expNames.join('|') && h.names.length >= 12 && h.highlights.every((x, i) => x.cur === h.expCur[i] && x.next === h.expNext[i]) && h.badges.join('|') === h.expBadges.join('|') && h.chipH.every(x => x >= 24 && x <= 56),
           h);
       }
-      if (sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-other-sec.png');
-      if (!sec && SHOT_WIDTHS.has(W)) await screenshot(page, 'w' + W + '-other.png');
-      if (sec && vp.full) await screenshot(page, 'w' + W + '-other-full-sec.png', { full: true });
     }
 
     /* ---------- 30-day timetable (with seconds = widest content) ---------- */
     await page.evaluate(DAYS_PREP(true));
     await sleep(240);
     const d0 = await page.evaluate(DAYS_MEASURE);
-    check(W + 'px [30d]: panel state, 30 rows, 6 headers "Date | Fajr to Sunrise | ... | Isha to Fajr", Based on hidden', d0.panels.days && !d0.panels.five && !d0.panels.other && d0.activeTab === '30 days' && d0.rowCount === 30 && d0.heads.join('|') === 'Date|Fajr to Sunrise|Dhuhr to Asr|Asr to Maghrib|Maghrib to Isha|Isha to Fajr' && !d0.basedOnVisible && /Start – end/.test(d0.startEndText) && /Asia\/Kolkata/.test(d0.startEndText), { p: d0.panels, rows: d0.rowCount, heads: d0.heads, based: d0.basedOnVisible, label: d0.startEndText });
+    check(W + 'px [30d]: panel state, 30 rows, 6 headers "Date | Fajr to Sunrise | ... | Isha to Fajr", Based on hidden', d0.panels.days && !d0.panels.today && d0.activeTab === '30 days' && d0.rowCount === 30 && d0.heads.join('|') === 'Date|Fajr to Sunrise|Dhuhr to Asr|Asr to Maghrib|Maghrib to Isha|Isha to Fajr' && !d0.basedOnVisible && /Start – end/.test(d0.startEndText) && /Asia\/Kolkata/.test(d0.startEndText), { p: d0.panels, rows: d0.rowCount, heads: d0.heads, based: d0.basedOnVisible, label: d0.startEndText });
     check(W + 'px [30d]: every time cell shows "start – end" with seconds, no clipped cells, 1 Today badge', d0.rowIssues.length === 0 && d0.todayBadges === 1 && / – /.test(d0.firstRow[1]) && (d0.firstRow[1].match(/:/g) || []).length === 4 && d0.lastRow && / – /.test(d0.lastRow[5]), { issues: d0.rowIssues, today: d0.todayBadges, first: d0.firstRow, last: d0.lastRow });
     check(W + 'px [30d]: no page overflow', !d0.pageOverflow && d0.docWidth <= W + 0.5 && d0.wrap.right <= W + 0.5, { doc: d0.docWidth, vw: d0.vw, wrap: d0.wrap });
     if (W <= 768) {

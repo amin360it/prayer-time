@@ -1,12 +1,14 @@
 # PROGRESS.md — Status & verification record
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 **State:** hardening, full internationalization, all-country selection, first-visit onboarding,
 hero accuracy, compact UI refresh, combined Other + prayer glance strip at the top of the hero with
-Now/Next summary and badges, tabs below the hero, moon removed from the hero background, light/dark
-mode, compass alignment fix, explicit independent language/country selection, Noto typography,
-offline asset/shell packaging, automatic profile cleanup, docs and generated `app/` are complete and
-verified.
+Now/Next summary pills and badges, tabs below the hero, unified `Today` timetable rendered as a
+semantic table (Islamic Period | Prayer | Starts | Ends) with **Awwabin** and period labels,
+animated current-salah (green) and next-salah (gold) row highlights, moon removed from the hero
+background, light/dark mode, compass alignment fix, explicit independent language/country
+selection, Noto typography, offline asset/shell packaging, automatic profile cleanup, docs and
+generated `app/` are complete and verified.
 
 ## Completed work
 
@@ -20,7 +22,7 @@ verified.
   `node SCRIPTS/tools/build-app.js` (now `app/index.html`, `app/manifest.webmanifest`, `app/sw.js` +
   complete `app/assets/`; **54 files**).
 
-### Internationalization (30 languages × 277 keys)
+### Internationalization (30 languages × 286 keys)
 - Locale metadata in `SCRIPTS/src/i18n/languages.json`; English key source
   `SCRIPTS/src/i18n/en.json`; per-locale JSON; manual corrections preserved in
   `SCRIPTS/src/i18n/overrides.json` and re-applied on every build (Bengali, Hindi, Dutch etc.).
@@ -36,7 +38,8 @@ verified.
 - `translateStaticDom()` skips `[data-no-i18n]`; explicit `x-text="t('key')"` / attribute bindings
   cover header, hero, cards, tabs, 30-day table, settings, location modal, onboarding, footer and
   accessibility labels.
-- Verified `build-i18n.js`: 30 languages, 277 keys, **English fallbacks total: 0**.
+- Verified `build-i18n.js`: 30 languages, 286 keys, **English fallbacks total: 0** (9 keys added
+  in round 6 for period headings/labels, Awwabin and its note/after-Maghrib reference).
 
 ### Country dataset & first-visit onboarding
 - Embedded `COUNTRY_DATA`: **197 rows** (192 UN members + `XK, PS, TW, VA, EH`) with code, name,
@@ -156,6 +159,68 @@ verified.
   mobile audit, i18n probe (light theme metrics + `light-desktop.png`/`light-mobile.png`), docs and
   `app/`; `CACHE_VERSION` bumped to `salah-times-v4`.
 
+### UI/UX round 5 — combined Today timetable & animated current-salah highlight
+- **Combined Today timetable**: the separate `Other` and `5 Prayers` panels/tabs are merged into one
+  `Today` tab (`tab: 'today'`, `panel-today`, `.timetable-grid`/`.timetable-card`) rendered from the
+  new `todayTimetable` getter. Cards run chronologically — Imsak, Fajr, Sunrise, Duha / Ishraq,
+  Dhuhr, Asr, Maghrib, Isha, Night & Islamic midnight, Witr, Tarawih (Ramadan only), Tahajjud /
+  Qiyam — each with two `.time-box` cells (Starts/Ends times, reference and for Other items its
+  note), Now/Next badges and `is-current`/`is-next`/`is-past` states. Both `fiveNote` and `otherNote`
+  stay in one `.timetable-notes` block. The tablist below the hero now reads `Today | 30 days`
+  (`tab-today`/`tab-30days`, `panel-today`/`panel-30days`); 30-day table unchanged.
+- **Animated highlight**: the running obligatory salah (or active Other window during a gap, e.g.
+  Duha) carries `is-live` with `currentPulse` glow, a `currentSheen` sweep and a visible
+  `.timetable-progress` elapsed-window bar (`role=progressbar`, width updated reactively by the
+  existing clock); pre-dawn Isha uses the current window's yesterday→today times. `prefers-reduced-motion`
+  neutralizes animations via the existing global duration override. Light-theme overrides added.
+- **Hero top Now/Next**: hero opens with explicit `.hero-pill-now` ("Now <name>") and
+  `.hero-pill-next` ("Next <name> <time>") pills above the unchanged combined
+  `#hero-times-strip`; no new i18n keys were needed (`badgeNow`/`badgeNext`/`today`/`tabDays`/
+  `noPrayerNow`/`heroNext` reused, 30 languages × 277 keys unchanged).
+- **Gap hero fix (same round)**: during sunrise–Dhuhr the hero previously showed Dhuhr as its
+  big heading while the timetable marked Duha/Ishraq as Now, the top pill read "Now —", and hero
+  progress (from sunrise) disagreed with the live Duha card. Added `currentOther` so the hero
+  follows the active Other window (Sunrise until Duha starts, then Duha / Ishraq): heading/Arabic,
+  top Now pill, Starts/Ends, countdown label (`timeRemainingIn`), progress and aria all describe
+  that window and match the live Today card; the gap line shows `noPrayerNow` + `heroNext`
+  (Dhuhr), and the Next pill/panel still show the next obligatory prayer. `currentPrayer`/
+  `currentSalah` stay null; `mode:'other'` during the gap (with a `mode:'waiting'` fallback).
+- Updated test A (Today default/tab names, combined cards/boxes/notes, one live card with
+  `currentPulse`/`currentSheen` + progress bar, Now/Next badges, hero pills and Now/Next DOM,
+  Sunrise/Duha gap hero checks, Bengali/Arabic tab counts, `126` checks), mobile audit (Today
+  cards/geometry/live animation/notes, tabs, hero pills + strip; `674` passes), i18n probe (Today
+  notes/cards/live logging, hero pills, light live metrics), docs, `CACHE_VERSION` bumped to
+  `salah-times-v6`, and `app/` rebuilt.
+
+### UI/UX round 6 — Today table, Awwabin, animated Now + Next rows
+- **Semantic Today table**: replaced the Today card grid with `<table class="timetable-table">`
+  (`colgroup` + `thead` columns `timetablePeriod`/`timetablePrayer`/`starts`/`ends`, i.e.
+  `Islamic Period | Prayer | Starts | Ends`; each item is `tbody.timetable-item` containing a
+  `tr.timetable-row` plus optional `tr.timetable-note-row` for Other notes, with the two
+  `.timetable-notes` footnotes kept below). Each row's first cell renders a `.period-icon` and
+  `.period-label` from `PERIOD_META`/`PERIOD_BY_KEY` and stores `data-period`:
+  `imsak,fajr` → Night / Dawn; `sunrise,duha,dhuhr,asr` → Day; `maghrib` → Night (day begins);
+  `awwabin,isha,night,witr,tarawih,tahajjud` → Night. Prayer/Starts/Ends cells preserve Arabic and
+  name, `.window-time` + `.window-sub` references, progress bar, badges and light/dark styling
+  (light overrides use `background-image` so sheen sizing is preserved).
+- **Awwabin**: added to `otherTimes` (Maghrib → Isha, refs `refAfterMaghrib`/`prayer_isha`, note
+  `noteAwwabin`) and `TODAY_ORDER` after `maghrib`, so Today now renders 12 rows (13 in Ramadan).
+  Awwabin overlaps the Maghrib window but `currentSalah` stays Maghrib; Other rows are
+  `is-live`/`is-current` only when their key equals `liveKey`, and Other rows never get `is-next`.
+- **Row animations**: live row `td` cells run `currentSheenRow` + `currentPulseRow` (green) with
+  the existing live `.timetable-progress` bar; the next obligatory prayer row `td` cells run
+  `nextSheenRow` + `nextPulseRow` (gold), with a start-edge accent and Now/Next badges. Reduced
+  motion is neutralized by the existing global animation-duration override.
+- **i18n**: added 9 keys (`timetablePeriod`, `timetablePrayer`, `periodNightStart`, `periodNight`,
+  `periodDawn`, `periodDay`, `prayer_awwabin`, `refAfterMaghrib`, `noteAwwabin`) with Bengali and
+  Arabic overrides in `SCRIPTS/src/i18n/overrides.json`; rebuilt `assets/js/i18n.js` (541,895
+  bytes) for 30 languages × 286 keys, 0 English fallbacks.
+- **Verification/docs**: test A now deterministically drives Dhaka/Karachi at 6:11 PM (Maghrib
+  live, Isha next) and checks table headers/periods/Awwabin/live+next animations/progress (`128`
+  checks); mobile audit checks table geometry/columns/rows/notes/animations at 16 viewports
+  (`770` passes); probe logs table rows, periods and live/next animation names; docs updated;
+  `CACHE_VERSION` bumped to `salah-times-v7`; `app/` rebuilt.
+
 ### Noto fonts & full offline shell
 - Removed Amiri/Outfit fonts/licenses; `fetch-assets.js` now downloads the Google Fonts CSS for 7
   Noto families (30 variable-subset woff2 files, 1,490,156 bytes), rewrites it to local
@@ -175,7 +240,8 @@ verified.
     sunrise+60s gap, exact Dhuhr, 18:11 Maghrib, 23:00 Isha, 05:00 late-Isha; getters + DOM +
     legacy compatibility).
   - Section 8 — 30 languages order/RTL flags, 197 countries/198 options, tabs (tablist below hero,
-    Other default, Now/Next summary + one combined chronological hero strip at top of hero),
+    Today default, Now/Next pills + one combined chronological hero strip at top of hero, combined
+    Today timetable with live highlight),
     light/dark mode toggle/persistence/reload,
     `setCountry('BD')` keeps English/LTR then explicit Bengali/Dhaka/Karachi, localized
     tabs/headings/method note/US times/30-day rows/Intl dates with Latin digits,
@@ -196,17 +262,17 @@ verified.
   `SCRIPTS/README.md`, `SCRIPTS/archive/README.md`, `AGENTS.md` (fixed `Tahawwuj` → `Tahajjud`,
   documented onboarding/hero/storage/conventions).
 
-## Verification results (2026-12-23, after final edits)
+## Verification results (2026-12-24, after round 6 edits)
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Asset verification | `node SCRIPTS/tools/verify-assets.js` | **106 passed, 0 failed**; 49 manifest files, 2,542,901 bytes (30 Noto woff2) |
-| Standalone build | `node SCRIPTS/tools/build-app.js` | `app/` rebuilt (**54 files**, incl. manifest + `sw.js`) |
-| Main browser suite | `node SCRIPTS/tests/salah-test-a.js` | **123 passed, 0 failed**; no runtime errors (exit 0) |
+| Asset verification | `node SCRIPTS/tools/verify-assets.js` | **106 passed, 0 failed**; 49 manifest files, 2,552,963 bytes (30 Noto woff2) |
+| Standalone build | `node SCRIPTS/tools/build-app.js` | `app/` rebuilt (**54 files**, incl. manifest + `sw.js`, `CACHE_VERSION = salah-times-v7`) |
+| Main browser suite | `node SCRIPTS/tests/salah-test-a.js` | **128 passed, 0 failed**; no runtime errors (exit 0) |
 | Location/onboarding suite | `node SCRIPTS/tests/salah-test-b.js` | **94 passed, 0 failed**; no runtime errors (exit 0) |
-| Responsive audit | `node SCRIPTS/audit/salah-mobile-audit2.js` | **898 passes, 0 failures**; no runtime errors; 16 viewports |
-| i18n/hero/RTL probe | `node SCRIPTS/probes/salah-i18n-probe.js` | Exit 0, `ERRORS []`; onboarding desktop/mobile no overflow; Escape stays open; independent language/country flow; explicit picks persist; tabs below hero + strip at top; light theme (`html.light`, meta `#eef5f1`, body bg `rgb(238, 245, 241)`, chip highlight, no moon decor); RTL mobile (390px) drawer full-width from left, close on left, select mirrored, sticky date column right; `COMPASS_RTL` labels upright/inside/non-overlapping at 5 headings; hero states and combined strip with Now/Next badges match DOM |
-| Offline SW check (ad hoc CDP over local HTTP, temp script) | serve `app/` → register SW → stop server → reload | SW registers/activates, pre-caches index + manifest + all 49 manifest assets; offline reload boots with no runtime/missing-resource errors |
+| Responsive audit | `node SCRIPTS/audit/salah-mobile-audit2.js` | **770 passes, 0 failures**; no runtime errors; 16 viewports |
+| i18n/hero/RTL probe | `node SCRIPTS/probes/salah-i18n-probe.js` | Exit 0, `ERRORS []`; onboarding desktop/mobile no overflow; Escape stays open; independent language/country flow; explicit picks persist; tabs below hero + Now/Next pills + strip at top; Today table 12 rows with period labels/Awwabin, live row `currentSheenRow`+`currentPulseRow` + progress bar and next row `nextSheenRow`+`nextPulseRow`; light theme (`html.light`, meta `#eef5f1`, body bg `rgb(238, 245, 241)`, chip highlight, live border emerald, no moon decor); RTL mobile (390px) drawer full-width from left, close on left, select mirrored, sticky date column right; `COMPASS_RTL` labels upright/inside/non-overlapping at 5 headings; hero states and combined strip with Now/Next badges match DOM |
+| Offline SW check (ad hoc CDP over local HTTP, temp script) | serve `app/` → register SW → stop server → reload | SW registers/activates, pre-caches index + manifest + all manifest assets; offline reload boots with no runtime/missing-resource errors |
 
 Earlier baseline before the Noto/offline/UI pass: verify **51 passed** (21 manifest files /
 1,333,735 bytes), `app/` 24 files, i18n build 30 languages × 277 keys with 0 English fallbacks,
@@ -221,18 +287,21 @@ Probe highlights:
 - Onboarding flow: explicit Urdu preview sets `ur`/RTL; picking country `BD` keeps Urdu/RTL
   (`onbLang:'ur'`, `htmlDir:'rtl'`, `countryCode:''`); explicitly picking Bengali then Get started
   persists `lang:'bn', countryCode:'BD', onboarded:true, methodCustomized:false` with
-  Dhaka/`Asia/Dhaka` country location.   Bengali static DOM reports `activeTab:'অন্যান্য'` (Other
-  default), `tabsBelowHero:true`, `heroStripAtTop:true`, 11 combined hero chips (Other + five prayer names in
-  chronological order, localized to Bengali) and three badges (`এখন` once, `পরবর্তী` twice) in the
-  active language.
+  Dhaka/`Asia/Dhaka` country location.   Bengali static DOM reports `activeTab:'আজ'` (Today
+  default), tabs `আজ`/`30 দিন`, `tabsBelowHero:true`, `heroStripAtTop:true`, 12 combined hero chips
+  (Other + five prayer names in chronological order, localized to Bengali) and three badges (`এখন`
+  once, `পরবর্তী` twice) in the active language, plus table `todayCards`/`todayHead`/`periods`/
+  `todayNotes` and a single live row with `currentSheenRow`/`currentPulseRow` animation plus a next
+  row with `nextSheenRow`/`nextPulseRow`.
 - Separate SA flow: picking country `SA` keeps the explicit language, then explicit Arabic applies
   `ar`/RTL with Riyadh/`Asia/Riyadh` and UmmAlQura method.
 - RTL `COMPASS_RTL` (Arabic, 5 headings 0/45/90/180/270°): ticks inside dial, all labels upright,
   inside compass and non-overlapping, tick centers aligned, `ok:true` for every heading.
 - RTL mobile 390 px: drawer 0–390, close button on the left, select `padding-left:32px` with left
   chevron, sticky date column pinned right, no page overflow.
-- Hero state + DOM matched at 00:30, 05:30, sunrise+60s gap, Dhuhr boundary, 18:11, 23:00 and
-  05:00 (98% Isha window).
+- Hero state + DOM matched at 00:30, 05:30, sunrise+60s Sunrise gap, sunrise+2h Duha gap, Dhuhr
+  boundary, 18:11, 23:00 and 05:00 (98% Isha window); both gap windows show the active Other
+  window as Now with progress matching the live Today card and next Dhuhr.
 
 ## Next steps
 

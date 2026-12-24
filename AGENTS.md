@@ -21,18 +21,33 @@ Key features:
 
 - Prayer times for all 24 calculation methods, live countdown, Qibla compass, high-latitude rules,
   Ramadan handling, and a 30-day timetable.
-- Three timetable tabs: **Other** (default; Imsak, Sunrise, Duha/Ishraq, night & Islamic midnight,
-  Witr, Tahajjud/Qiyam, Tarawih in Ramadan), **5 Prayers** (each obligatory prayer with start–end
-  window), and **30 days** (start–end ranges for all five prayers). The tablist lives **below the
-  hero** in the prayer-times section (before the panels); `tab` defaults to `'other'`.
-- Hero card opens with a **Now / Next salah summary** and one unified glance strip
+- Two timetable tabs: **Today** (default; one chronological semantic table with columns **Islamic
+  Period | Prayer | Starts | Ends**, combining the five obligatory prayers with the Other times —
+  Imsak, Sunrise, Duha/Ishraq, **Awwabin** (after Maghrib until Isha), night & Islamic midnight,
+  Witr, Tarawih in Ramadan, Tahajjud/Qiyam — each row showing its Islamic period icon/label,
+  start–end window, references/notes and Now/Next badges) and **30 days** (start–end ranges for all
+  five prayers). The tablist lives **below the hero** in the prayer-times section (before the
+  panels); `tab` defaults to `'today'`.
+- The Today table marks the current salah/active Other window with `is-live` (green
+  `currentSheenRow` + `currentPulseRow` animations and an elapsed-window progress bar) and the next
+  obligatory prayer with `is-next` (gold `nextSheenRow` + `nextPulseRow`), leaving Other rows
+  non-next so only the next salah animates (getter `todayTimetable`; CSS
+  `currentPulseRow`/`currentSheenRow`/`nextPulseRow`/`nextSheenRow`, disabled under
+  `prefers-reduced-motion` via the global animation-duration override).
+- Hero card opens with an explicit **Now / Next salah summary** (`.hero-pill-now`/`.hero-pill-next`)
+  and one unified glance strip
   (`#hero-times-strip`, getter `heroGlance`) at the top, interleaving `otherTimes` and
-  `fivePrayers` chronologically (Imsak, Fajr, Sunrise, Duha, Dhuhr, Asr, Maghrib, Isha, Night, Witr,
-  Tarawih in Ramadan, Tahajjud) with current/next highlights and explicit **Now**/**Next** chip
-  badges. Below it shows the **current prayer window** while one is active (name, starts/ends with
-  yesterday/today/tomorrow labels, remaining time, progress, next obligatory prayer), falling back to
-  a waiting state for Dhuhr during the sunrise–Dhuhr gap (including yesterday's Isha running until
-  today's Fajr after midnight). The hero background has no moon/star decoration.
+  `fivePrayers` chronologically (Imsak, Fajr, Sunrise, Duha, Dhuhr, Asr, Maghrib, Awwabin, Isha,
+  Night, Witr, Tarawih in Ramadan, Tahajjud) with current/next highlights and explicit
+  **Now**/**Next** chip badges. Below it shows the **active window** (name, starts/ends with yesterday/today/tomorrow
+  labels, remaining time, progress, next obligatory prayer): the running obligatory salah, or
+  during the sunrise–Dhuhr gap the active Other window (Sunrise until Duha begins, then
+  Duha/Ishraq until Dhuhr) so the hero mirrors the live timetable row while
+  `currentPrayer`/`currentSalah` remain null. In that gap the heading and top Now pill name the
+  active Other window, the gap line (`noPrayerNow`) names the next obligatory prayer (`heroNext`),
+  and the Next pill/panel point to Dhuhr. A minimal `mode:'waiting'` fallback remains if no
+  active window exists. (Yesterday's Isha stays the current salah until today's Fajr after
+  midnight.) The hero background has no moon/star decoration.
 - **Light & dark mode**: default dark; header toggle switches `html.light` and persists
   `settings.theme` (`'dark'`/`'light'`) with a pre-paint head script to avoid theme flash.
 - Location system: IP auto-locate, city search, manual coordinates, country defaults, timezone lookup
@@ -40,7 +55,7 @@ Key features:
   country are independent explicit user choices.
 - Settings persisted to `localStorage` under `salah.settings.v1` and `salah.location.v1`, with
   sanitization, corrupt-storage recovery, blocked-storage warning, and multi-tab `storage` sync.
-- i18n: 30 languages / 277 keys (UI strings in `assets/js/i18n.js` generated from
+- i18n: 30 languages / 286 keys (UI strings in `assets/js/i18n.js` generated from
   `SCRIPTS/src/i18n/*.json`). **Default language is English (`en`); Bengali (`bn`, Bangladesh) is
   second in the language list.** The UI wires translations through `t()` in JS, `x-text="t(...)"` in
   Alpine templates, and a static-DOM pass (`translateStaticDom`) that maps English text/attributes
@@ -166,12 +181,25 @@ success and failure. Browser scripts import `stopChrome` from `../lib/paths` ins
   and non-overlapping at every heading and in RTL. `.compass-ticks` sits inside `.compass-dial` so
   angle marks rotate with the dial. Audit/probe geometry checks measure `.compass-label-text` rects
   and use unrotated `ticks.offsetWidth/offsetHeight` for tick centering.
-- **Hero & tabs**: the `role="tablist"` (order **Other**, **5 Prayers**, **30 days**) sits below
+- **Hero & tabs**: the `role="tablist"` (order **Today**, **30 days**) sits below
   `.hero` inside the prayer-times section (`section[aria-labelledby="today-heading"]`) before the
-  panels; default `tab: 'other'`. Panel ids stay `panel-other`, `panel-five`, `panel-30days`. The
-  hero starts with the Now/Next summary row then `#hero-times-strip`, which renders `heroGlance`: one `.hero-strip` of
+  panels; default `tab: 'today'`. Panel ids stay `panel-today`, `panel-30days`. The Today panel
+  renders `todayTimetable` as a semantic `<table class="timetable-table">` (thead columns
+  `timetablePeriod`, `timetablePrayer`, `starts`, `ends`; `tbody.timetable-item` per row, optional
+  `tr.timetable-note-row` for Other notes; `.timetable-notes` footnotes stay below). Rows carry
+  `data-period` and a period cell with `.period-icon`/`.period-label` from `PERIOD_META`/
+  `PERIOD_BY_KEY` (`imsak,fajr` → Night / Dawn; `sunrise,duha,dhuhr,asr` → Day; `maghrib` → Night
+  (day begins); `awwabin,isha,night,witr,tarawih,tahajjud` → Night), plus `.prayer-name`,
+  `.prayer-arabic`, `.window-time`/`.window-sub` in the Starts/Ends cells, `.badge-now`/
+  `.badge-next`, and `.timetable-progress` on the live row. Awwabin lives in `otherTimes`
+  (Maghrib→Isha) and follows Maghrib in `TODAY_ORDER`; only the row whose key is `liveKey` is
+  `is-live`/`is-current` (Other rows are never `is-next`), and the next obligatory prayer row is
+  `is-next`. `is-live` animates `currentSheenRow`/`currentPulseRow`; `is-next` animates
+  `nextSheenRow`/`nextPulseRow`. The hero starts with Now/Next
+  pills (`.hero-pill-now` with `badgeNow`, `.hero-pill-next` with `badgeNext`) then
+  `#hero-times-strip`, which renders `heroGlance`: one `.hero-strip` of
   `.today-chip` cells combining `otherTimes` and `fivePrayers` chronologically (Imsak, Fajr,
-  Sunrise, Duha, Dhuhr, Asr, Maghrib, Isha, Night, Witr, Tarawih in Ramadan, Tahajjud). Other chips
+  Sunrise, Duha, Dhuhr, Asr, Maghrib, Awwabin, Isha, Night, Witr, Tarawih in Ramadan, Tahajjud). Other chips
   use `o.isNow`/`o.isNext`; prayer chips use `p.isCurrent` and `hero.next.key === p.key` while
   `!p.passed && !p.isCurrent`. Current/next chips carry `is-current`/`is-next` and render a
   `.chip-badge` (`badge-now`/`badge-next` with `t('badgeNow')`/`t('badgeNext')`) via a nested
@@ -179,12 +207,19 @@ success and failure. Browser scripts import `stopChrome` from `../lib/paths` ins
   into calculations.
 - **Prayer windows**: Fajr→Sunrise, Dhuhr→Asr, Asr→Maghrib, Maghrib→Isha, Isha→next Fajr. The hero
   card's `currentSalah`/`currentPrayer` must reflect the running window (including yesterday's Isha
-  after midnight until today's Fajr) and be null during the sunrise→Dhuhr gap; in the gap the hero
-  shows the waiting state for Dhuhr (`mode:'waiting'`, `gap:true`, "Next prayer" badge, gap text,
-  "Begins …" label, no Starts/Ends). `nextObligatory` skips sunrise and rolls to tomorrow's Fajr when
-  needed. Keep legacy getters (`currentPrayer`, `nextPrayer`, `progress`, `countdown`,
-  `heroProgress`,   `heroCountdown`, `prayerCards`, etc.) consistent with `hero`. Keep the hero free of background
-  moon/star decorations (`.hero .pointer-events-none` count stays 0).
+  after midnight until today's Fajr) and be null during the sunrise→Dhuhr gap. In that gap the hero
+  must mirror the Today timetable's active Other item via `currentOther` (Sunrise until Duha begins,
+  then Duha/Ishraq until Dhuhr): `hero.mode === 'other'`, `hero.gap === true`, `hero.current` = the
+  enriched Other window, `hero.name` = that Other item (not Dhuhr), `hero.label` =
+  `timeRemainingIn`, `hero.gapText` = `noPrayerNow`, `hero.nextLabel` = `heroNext` for Dhuhr,
+  progress/countdown over the active Other window (same as the live row). The top Now pill shows
+  the active Other name (`badgeNow` + name), Next pill shows Dhuhr; the Starts/Ends line plus the
+  gap+next line are visible; the Next panel still shows Dhuhr. The `mode:'waiting'` fallback (no
+  active Other window) keeps `timeUntilPrayer`/`heroWaitingProgressAria` with `noPrayerNow` and no
+  Starts/Ends. `nextObligatory` skips sunrise and rolls to tomorrow's Fajr when needed. Keep legacy
+  getters (`currentPrayer`, `nextPrayer`, `progress`, `countdown`, `heroProgress`, `heroCountdown`,
+  `prayerCards`, etc.) consistent with `hero`. Keep the hero free of background moon/star
+  decorations (`.hero .pointer-events-none` count stays 0).
 - **Onboarding, language & country selection**: opens when `!settings.onboarded`; Escape must not
   close it; `modal-open` includes `onboardOpen`. Onboarding drafts `onbLang`/`onbCountry`. Language
   and country are **independent explicit choices** — never auto-select either one: `setCountry(code)`

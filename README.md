@@ -16,26 +16,31 @@ not part of the i18n/onboarding work.
   Ashari), 10 regional (JAKIM, Kemenag, Gulf, Tunisia, Algeria, Morocco, Jordan, France, Russia,
   Portugal) and **Custom** (Fajr/Isha angles). Asr is Standard (Shafi) or Hanafi; high-latitude
   rules, Shafaq, per-prayer minute adjustments, 12h/24h clock and optional seconds are supported.
-- **Three timetable tabs** (tablist sits below the hero, above the panels)
-  - **Other** (default) — Imsak, Sunrise, Duha / Ishraq, Night & Islamic midnight, Witr,
-    Tahajjud / Qiyam, plus **Tarawih** during Ramadan. Every item shows explicit **Starts** and
-    **Ends**.
-  - **5 Prayers** — Fajr, Dhuhr, Asr, Maghrib and Isha, each with explicit **Starts** and
-    **Ends** times and next-day context when a window crosses midnight.
+- **Two timetable tabs** (tablist sits below the hero, above the panels)
+  - **Today** (default) — one chronological timetable table with columns **Islamic Period |
+    Prayer | Starts | Ends**, combining the five obligatory prayers with the Other times: Imsak,
+    Sunrise, Duha / Ishraq, **Awwabin** (after Maghrib until Isha), Night & Islamic midnight, Witr,
+    Tahajjud / Qiyam, plus **Tarawih** during Ramadan. Each row labels its Islamic period with an
+    icon (Night / Dawn, Day, Night (day begins), Night), shows Arabic and prayer name, single-line
+    Starts/Ends times with references, notes for Other rows, and Now/Next badges. The current salah
+    (or active Other window during a gap) carries the animated green pulse + sheen, the next
+    obligatory prayer carries the animated gold pulse + sheen, and the live row shows an
+    elapsed-window progress bar.
   - **30 days** — per-day start–end ranges for all five obligatory prayers; the date column stays
     sticky while swiping sideways on small screens.
-- **Compact current-salah hero** — opens with a **Now / Next salah** summary and one combined
-  **Other + 5 Prayers** glance strip at the top (all Other times and the five prayer starts in
-  chronological order, incl. Tarawih in Ramadan, with current/next highlights and explicit
+- **Compact current-salah hero** — opens with an explicit **Now / Next salah** summary row and one
+  combined **Other + 5 Prayers** glance strip at the top (all Other times and the five prayer starts
+  in chronological order, incl. Tarawih in Ramadan, with current/next highlights and explicit
   **Now**/**Next** badges). Below it shows the active prayer window with starts/ends day labels
   (yesterday/today/tomorrow), remaining time, progress bar and a gold secondary **Next prayer**
-  panel. The background has no moon/star decoration. Full start/end cards follow in the tabs below,
-  with Qibla/sun details after them:
+  panel. The background has no moon/star decoration. Full table rows follow in the Today tab
+  below, with Qibla/sun details after them:
   - Fajr → Sunrise, Dhuhr → Asr, Asr → Maghrib, Maghrib → Isha, Isha → next day's Fajr.
   - Pre-Fajr (after midnight) the current salah is **yesterday's Isha** running until today's Fajr.
-  - During the sunrise → Dhuhr gap there is no current obligatory prayer: the hero switches to a
-    "Next prayer" waiting state for Dhuhr with the Duha gap note, progress since sunrise and a
-    "Begins today at …" label instead of Starts/Ends.
+  - During the sunrise → Dhuhr gap there is no current obligatory prayer, so the hero follows the
+    active Other window from the timetable (Sunrise until Duha starts, then Duha / Ishraq): the
+    heading and Now pill name that window, Starts/Ends and progress match its live row, and the
+    gap line + Next pill/panel point to Dhuhr (no false Dhuhr "current" heading or "Now —").
 - **Qibla compass & sun card** — device-orientation compass with fallback bearings (dial, angle
   tick marks and needle rotate together while N/E/S/W labels stay upright and inside the compass at
   every heading, including RTL), plus sun / day-length details.
@@ -51,7 +56,7 @@ not part of the i18n/onboarding work.
   over http(s), so subsequent launches work offline; `file://` works directly without a server.
 - **30-language UI & all-country selection**
   - Languages: `en, ar, ur, fa, ps, bn, hi, id, ms, tr, fr, es, de, pt, it, nl, ru, bs, sq, az, uz,
-    zh, ja, ko, sw, ha, so, th, vi, tl` — 277 UI keys, English default, Bengali second.
+    zh, ja, ko, sw, ha, so, th, vi, tl` - 286 UI keys, English default, Bengali second.
   - RTL for `ar, ur, fa, ps` (mirrored drawer, selects, sticky date column and logical spacing).
   - Dates, times and Hijri dates are formatted with `Intl` in the active locale using Latin digits
     (`-u-nu-latn`).

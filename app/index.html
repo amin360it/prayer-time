@@ -116,30 +116,86 @@
   .live-dot::after { content: ''; position: absolute; inset: -.22rem; border-radius: 999px; border: 1px solid rgba(52, 211, 153, .6); animation: ping 1.8s cubic-bezier(0, 0, .2, 1) infinite; }
   @keyframes ping { 75%, 100% { transform: scale(1.9); opacity: 0; } }
 
-  .prayer-card {
-    position: relative; overflow: hidden; padding: .85rem; border-radius: .9rem;
-    border: 1px solid rgba(255, 255, 255, .075);
-    background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
-    transition: transform .25s ease, border-color .25s ease, background .25s ease, opacity .25s ease;
-    display: flex; flex-direction: column;
+  /* Unified Today timetable: Islamic period | prayer | start | end table. */
+  .prayer-name { font-size: .9rem; font-weight: 600; line-height: 1.35; letter-spacing: .01em; color: rgba(238, 245, 241, .92); overflow-wrap: anywhere; }
+  .prayer-arabic { display: block; font-size: .82rem; line-height: 1.45; color: rgba(238, 245, 241, .42); overflow-wrap: anywhere; }
+  .window-time { display: block; font-size: .86rem; font-weight: 500; letter-spacing: -.015em; color: rgba(238, 245, 241, .9); white-space: nowrap; }
+  .window-sub { display: block; margin-top: .14rem; font-size: .63rem; line-height: 1.35; color: rgba(238, 245, 241, .36); overflow-wrap: anywhere; }
+  .other-note { margin-top: .22rem; font-size: .66rem; line-height: 1.45; color: rgba(238, 245, 241, .38); overflow-wrap: anywhere; }
+
+  .timetable-wrap { width: 100%; min-width: 0; }
+  table.timetable-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 .28rem; }
+  table.timetable-table .col-period { width: 19%; }
+  table.timetable-table .col-prayer { width: 35%; }
+  table.timetable-table .col-start, table.timetable-table .col-end { width: 23%; }
+  table.timetable-table thead th {
+    padding: .1rem .55rem .26rem; text-align: start; vertical-align: bottom;
+    font-size: .58rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: rgba(238, 245, 241, .34);
   }
-  .prayer-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .14); }
-  .prayer-card.is-next {
-    border-color: rgba(232, 195, 122, .5);
-    background: linear-gradient(165deg, rgba(232, 195, 122, .16), rgba(16, 185, 129, .05) 55%, rgba(255, 255, 255, .02));
-    box-shadow: 0 0 0 1px rgba(232, 195, 122, .18), 0 24px 60px -34px rgba(232, 195, 122, .45);
+  table.timetable-table tbody td {
+    padding: .58rem .55rem; vertical-align: middle; min-width: 0;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .038), rgba(255, 255, 255, .012));
+    transition: background .25s ease, border-color .25s ease, box-shadow .25s ease, color .25s ease, opacity .25s ease;
   }
-  .prayer-card.is-current::after, .prayer-card.is-next::after {
-    content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; pointer-events: none;
+  .timetable-row td:first-child { border-inline-start: 1px solid rgba(255, 255, 255, .07); border-start-start-radius: .8rem; border-end-start-radius: .8rem; }
+  .timetable-row td:last-child { border-inline-end: 1px solid rgba(255, 255, 255, .07); border-start-end-radius: .8rem; border-end-end-radius: .8rem; }
+  .timetable-row:hover td { border-color: rgba(255, 255, 255, .16); background-image: linear-gradient(180deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .02)); }
+  .timetable-row.is-past td { opacity: .78; }
+  .timetable-row.is-past:hover td { opacity: 1; }
+  .timetable-row.is-next .prayer-name, .timetable-row.is-next .window-time { color: #f7e7c2; }
+  .timetable-row.is-current .prayer-name, .timetable-row.is-current .window-time { color: #a7f3d0; }
+
+  .period-icon {
+    display: inline-grid; place-items: center; height: 1.5rem; width: 1.5rem; margin-bottom: .22rem;
+    border-radius: .45rem; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .045);
+    color: rgba(167, 243, 208, .78);
   }
-  .prayer-card.is-current::after { background: linear-gradient(90deg, transparent, rgba(52, 211, 153, .65), transparent); }
-  .prayer-card.is-next::after { background: linear-gradient(90deg, transparent, rgba(232, 195, 122, .8), transparent); }
-  .prayer-card.is-past { opacity: .84; }
-  .prayer-card.is-past:hover { opacity: 1; }
-  .prayer-card.is-current {
-    border-color: rgba(52, 211, 153, .32);
-    background: linear-gradient(165deg, rgba(16, 185, 129, .12), rgba(255, 255, 255, .02));
+  .period-icon svg { height: .82rem; width: .82rem; }
+  .period-label { display: block; font-size: .62rem; font-weight: 600; line-height: 1.35; letter-spacing: .04em; color: rgba(238, 245, 241, .48); overflow-wrap: anywhere; }
+  .timetable-row.is-current .period-icon, .period-icon.is-live-icon { border-color: rgba(52, 211, 153, .4); background: rgba(52, 211, 153, .14); color: #a7f3d0; }
+  .timetable-row.is-next .period-icon, .period-icon.is-next-icon { border-color: rgba(232, 195, 122, .4); background: rgba(232, 195, 122, .13); color: #f0d9a8; }
+  .timetable-row.is-current .period-label { color: #a7f3d0; }
+  .timetable-row.is-next .period-label { color: #f7e7c2; }
+  .timetable-row.is-past .period-icon { opacity: .72; }
+
+  .prayer-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .25rem .35rem; min-width: 0; }
+  .prayer-names { min-width: 0; flex: 1 1 5.5rem; }
+  .prayer-cell .badge-now, .prayer-cell .badge-next { margin-top: .04rem; padding: .12rem .38rem; font-size: .5rem; letter-spacing: .09em; }
+  .time-cell { min-width: 0; }
+  .timetable-progress { height: .22rem; margin-top: .32rem; border-radius: 999px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+  .timetable-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #34d399, #99f6e4, #e8c37a); transition: width .9s linear; }
+
+  .timetable-note-row td { padding: 0 .6rem; border: 0; background: transparent; }
+  .timetable-note-row .other-note { margin-top: 0; }
+
+  /* Animated highlighters: Now row (green pulse + sheen) and Next row (gold pulse + sheen). */
+  .timetable-row.is-live td {
+    border-color: rgba(52, 211, 153, .44);
+    background: linear-gradient(110deg, rgba(16, 185, 129, .1) 0%, rgba(52, 211, 153, .26) 45%, rgba(16, 185, 129, .1) 100%);
+    background-size: 220% 100%;
+    animation: currentSheenRow 4.2s linear infinite, currentPulseRow 2.8s ease-in-out infinite;
   }
+  .timetable-row.is-next td {
+    border-color: rgba(232, 195, 122, .4);
+    background: linear-gradient(110deg, rgba(232, 195, 122, .08) 0%, rgba(232, 195, 122, .24) 45%, rgba(232, 195, 122, .08) 100%);
+    background-size: 220% 100%;
+    animation: nextSheenRow 5s linear infinite, nextPulseRow 3.4s ease-in-out infinite;
+  }
+  .timetable-row.is-live td:first-child { border-inline-start: 3px solid rgba(52, 211, 153, .82); }
+  .timetable-row.is-next td:first-child { border-inline-start: 3px solid rgba(232, 195, 122, .78); }
+  @keyframes currentPulseRow {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(52, 211, 153, .16), inset 0 -1px 0 rgba(52, 211, 153, .16); }
+    50% { box-shadow: inset 0 1px 0 rgba(52, 211, 153, .68), inset 0 -1px 0 rgba(52, 211, 153, .68), inset 0 0 26px rgba(16, 185, 129, .18); }
+  }
+  @keyframes currentSheenRow { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @keyframes nextPulseRow {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(232, 195, 122, .14), inset 0 -1px 0 rgba(232, 195, 122, .14); }
+    50% { box-shadow: inset 0 1px 0 rgba(232, 195, 122, .62), inset 0 -1px 0 rgba(232, 195, 122, .62), inset 0 0 26px rgba(232, 195, 122, .16); }
+  }
+  @keyframes nextSheenRow { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .icon-tile-live { background: rgba(52, 211, 153, .14); border-color: rgba(52, 211, 153, .35); color: #a7f3d0; }
 
   /* Compact secondary highlight for the next obligatory prayer. */
   .next-panel {
@@ -185,28 +241,16 @@
     color: #a7f3d0; border: 1px solid rgba(52, 211, 153, .3); background: rgba(52, 211, 153, .1);
   }
 
-  .prayer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
-  .prayer-name-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem .5rem; margin-top: .55rem; }
-  .prayer-name { font-size: .92rem; font-weight: 600; letter-spacing: .01em; color: rgba(238, 245, 241, .92); }
-  .prayer-arabic { font-size: .9rem; line-height: 1.5; color: rgba(238, 245, 241, .38); }
-  .window-rows { margin-top: .5rem; display: grid; gap: .32rem; }
-  .window-row {
-    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .5rem;
-    padding: .38rem .5rem; border-radius: .55rem;
-    border: 1px solid rgba(255, 255, 255, .055); background: rgba(0, 0, 0, .16);
+  .hero-pill {
+    display: inline-flex; align-items: center; flex-wrap: wrap; gap: .2rem .4rem; max-width: 100%;
+    padding: .28rem .65rem; border-radius: 999px; border: 1px solid transparent;
+    font-size: .64rem; line-height: 1.25; min-width: 0;
   }
-  .window-label { font-size: .58rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: rgba(238, 245, 241, .34); }
-  .window-time { margin-inline-start: auto; font-size: .9rem; font-weight: 500; letter-spacing: -.015em; color: rgba(238, 245, 241, .9); white-space: nowrap; }
-  .window-ref { margin-top: .35rem; font-size: .62rem; line-height: 1.45; color: rgba(238, 245, 241, .32); }
-  .prayer-card.is-next .prayer-name, .prayer-card.is-next .window-time,
-  .extra-card.is-next .prayer-name, .extra-card.is-next .window-time { color: #f7e7c2; }
-  .prayer-card.is-current .prayer-name, .prayer-card.is-current .window-time,
-  .extra-card.is-current .prayer-name, .extra-card.is-current .window-time { color: #a7f3d0; }
-
-  .five-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
-  @media (min-width: 480px) { .five-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 768px) { .five-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (min-width: 1200px) { .five-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .55rem; } }
+  .hero-pill-now { border-color: rgba(52, 211, 153, .25); background: rgba(16, 185, 129, .09); color: #a7f3d0; }
+  .hero-pill-next { border-color: rgba(232, 195, 122, .28); background: rgba(232, 195, 122, .1); color: #f7e7c2; }
+  .hero-pill-label { font-size: .56rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; opacity: .72; }
+  .hero-pill-name { font-size: .78rem; font-weight: 600; letter-spacing: -.01em; color: rgba(238, 245, 241, .9); overflow-wrap: anywhere; }
+  .hero-pill-time { font-size: .7rem; color: rgba(238, 245, 241, .62); white-space: nowrap; }
 
   .tab-btn {
     padding: .4rem .85rem; border-radius: .55rem; font-size: .72rem; font-weight: 500;
@@ -218,35 +262,6 @@
     background: linear-gradient(180deg, rgba(232, 195, 122, .2), rgba(232, 195, 122, .1));
     color: #f7e7c2; box-shadow: inset 0 0 0 1px rgba(232, 195, 122, .3), 0 6px 16px -12px rgba(232, 195, 122, .8);
   }
-
-  .other-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
-  @media (min-width: 640px) { .other-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1024px) { .other-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  .extra-card {
-    display: flex; flex-direction: column; gap: .55rem; padding: .8rem .85rem; border-radius: .9rem;
-    border: 1px solid rgba(255, 255, 255, .07);
-    background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .012));
-    transition: border-color .25s ease, background .25s ease;
-  }
-  .extra-card.is-current {
-    border-color: rgba(52, 211, 153, .32);
-    background: linear-gradient(165deg, rgba(16, 185, 129, .12), rgba(255, 255, 255, .02));
-  }
-  .extra-card.is-next {
-    border-color: rgba(232, 195, 122, .42);
-    background: linear-gradient(165deg, rgba(232, 195, 122, .13), rgba(255, 255, 255, .02));
-  }
-  .extra-card-header { display: flex; align-items: center; gap: .7rem; }
-  .extra-card .icon-tile { height: 2.15rem; width: 2.15rem; border-radius: .65rem; }
-  .extra-card .icon-tile svg { height: 1.05rem; width: 1.05rem; }
-  .time-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
-  .time-box {
-    min-width: 0; padding: .5rem .6rem; border-radius: .65rem;
-    border: 1px solid rgba(255, 255, 255, .055); background: rgba(0, 0, 0, .16);
-  }
-  .time-box .window-time { display: block; margin: .15rem 0 0; }
-  .window-sub { display: block; margin-top: .12rem; font-size: .64rem; line-height: 1.35; color: rgba(238, 245, 241, .34); overflow-wrap: anywhere; }
-  .other-note { font-size: .68rem; line-height: 1.5; color: rgba(238, 245, 241, .36); }
 
   .table-wrap { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #1d5c4d #071713; }
   .table-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -518,22 +533,50 @@
     }
   }
 
+  @media (max-width: 640px) {
+    table.timetable-table { border-spacing: 0 .24rem; }
+    table.timetable-table thead th { padding: .08rem .34rem .2rem; font-size: .54rem; letter-spacing: .09em; }
+    table.timetable-table tbody td { padding: .5rem .36rem; }
+    .timetable-note-row td { padding: 0 .4rem; }
+    .prayer-name { font-size: .82rem; }
+    .prayer-arabic { font-size: .74rem; }
+    .window-time { font-size: .78rem; }
+    .window-sub { font-size: .58rem; }
+    .other-note { font-size: .62rem; }
+    .period-label { font-size: .56rem; }
+    .period-icon { height: 1.35rem; width: 1.35rem; margin-bottom: .16rem; }
+    .period-icon svg { height: .74rem; width: .74rem; }
+    .timetable-table .col-period { width: 20%; }
+    .timetable-table .col-prayer { width: 30%; }
+    .timetable-table .col-start, .timetable-table .col-end { width: 25%; }
+    .timetable-table.has-seconds .window-time { font-size: .7rem; }
+  }
+
+  @media (max-width: 440px) {
+    table.timetable-table thead th { padding: .06rem .26rem .18rem; }
+    table.timetable-table tbody td { padding: .46rem .28rem; }
+    .timetable-note-row td { padding: 0 .34rem; }
+    .prayer-name { font-size: .78rem; }
+    .prayer-arabic { font-size: .7rem; }
+    .window-time { font-size: .7rem; }
+    .timetable-table.has-seconds .window-time { font-size: .55rem; letter-spacing: -.03em; }
+    .window-sub { font-size: .54rem; }
+    .other-note { font-size: .6rem; }
+    .period-label { font-size: .53rem; }
+    .period-icon { height: 1.25rem; width: 1.25rem; }
+    .period-icon svg { height: .68rem; width: .68rem; }
+    .prayer-cell .badge-now, .prayer-cell .badge-next { padding: .1rem .3rem; font-size: .46rem; }
+    .timetable-table .col-period { width: 18%; }
+    .timetable-table .col-prayer { width: 28%; }
+    .timetable-table .col-start, .timetable-table .col-end { width: 27%; }
+  }
+
   @media (max-width: 380px) {
-    .prayer-card { padding: .72rem; }
-    .extra-card { padding: .72rem .75rem; }
-    .extra-card .icon-tile { height: 1.95rem; width: 1.95rem; }
-    .window-row { padding: .34rem .45rem; }
-    .time-box { padding: .42rem .48rem; }
     .today-chip-name { font-size: .52rem; }
     .today-chip-time { font-size: .66rem; }
     .compass { height: 6.75rem; width: 6.75rem; }
     .compass-label { font-size: .5rem; }
     .compass-center { height: 2.75rem; width: 2.75rem; font-size: .62rem; }
-  }
-  @media (min-width: 1200px) {
-    /* five window cards across: keep 'Starts / Ends' rows compact and on one line each */
-    .five-grid .window-row { padding: .36rem .45rem; gap: .1rem .35rem; }
-    .five-grid .window-time { font-size: .88rem; }
   }
 
   /* ---------- Light theme ---------- */
@@ -559,14 +602,27 @@
   html.light .icon-btn, html.light .location-chip { border-color: rgba(16, 42, 35, .14); background: rgba(255, 255, 255, .65); color: rgba(16, 42, 35, .72); }
   html.light .icon-btn:hover, html.light .location-chip:hover { background: rgba(255, 255, 255, .95); color: #102a23; border-color: rgba(16, 42, 35, .24); }
   html.light .location-chip svg { color: #0f8a63; }
-  html.light .prayer-card { border-color: rgba(16, 42, 35, .10); background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .68)); }
-  html.light .prayer-card:hover { border-color: rgba(16, 42, 35, .2); }
-  html.light .prayer-card.is-next { border-color: rgba(184, 137, 47, .55); background: linear-gradient(165deg, rgba(232, 195, 122, .28), rgba(16, 185, 129, .07) 55%, rgba(255, 255, 255, .6)); box-shadow: 0 0 0 1px rgba(184, 137, 47, .2), 0 22px 50px -34px rgba(184, 137, 47, .55); }
-  html.light .prayer-card.is-current { border-color: rgba(13, 148, 136, .38); background: linear-gradient(165deg, rgba(16, 185, 129, .16), rgba(255, 255, 255, .5)); }
-  html.light .prayer-card.is-next .prayer-name, html.light .prayer-card.is-next .window-time,
-  html.light .extra-card.is-next .prayer-name, html.light .extra-card.is-next .window-time { color: #7c520e; }
-  html.light .prayer-card.is-current .prayer-name, html.light .prayer-card.is-current .window-time,
-  html.light .extra-card.is-current .prayer-name, html.light .extra-card.is-current .window-time { color: #0b6b55; }
+  html.light table.timetable-table tbody td { border-color: rgba(16, 42, 35, .10); background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .74)); }
+  html.light .timetable-row:hover td { border-color: rgba(16, 42, 35, .2); background-image: linear-gradient(180deg, #fff, rgba(255, 255, 255, .84)); }
+  html.light .timetable-row.is-next td { border-color: rgba(184, 137, 47, .48); background-image: linear-gradient(110deg, rgba(232, 195, 122, .14), rgba(232, 195, 122, .3) 45%, rgba(232, 195, 122, .14)); }
+  html.light .timetable-row.is-live td { border-color: rgba(13, 148, 136, .42); background-image: linear-gradient(110deg, rgba(16, 185, 129, .12), rgba(16, 185, 129, .26) 45%, rgba(16, 185, 129, .12)); }
+  html.light .timetable-row.is-next .prayer-name, html.light .timetable-row.is-next .window-time { color: #7c520e; }
+  html.light .timetable-row.is-current .prayer-name, html.light .timetable-row.is-current .window-time { color: #0b6b55; }
+  html.light .period-icon { border-color: rgba(16, 42, 35, .12); background: rgba(16, 42, 35, .05); color: #0f8a63; }
+  html.light .period-label { color: rgba(16, 42, 35, .55); }
+  html.light .timetable-row.is-current .period-icon { border-color: rgba(13, 148, 136, .38); background: rgba(16, 185, 129, .14); color: #0b6b55; }
+  html.light .period-icon.is-live-icon { border-color: rgba(13, 148, 136, .38); background: rgba(16, 185, 129, .14); color: #0b6b55; }
+  html.light .timetable-row.is-next .period-icon, html.light .period-icon.is-next-icon { border-color: rgba(184, 137, 47, .42); background: rgba(232, 195, 122, .22); color: #8a5a12; }
+  html.light .timetable-row.is-current .period-label { color: #0b6b55; }
+  html.light .timetable-row.is-next .period-label { color: #7c520e; }
+  html.light .timetable-note-row td { border: 0; background: transparent; }
+  html.light .timetable-progress { background: rgba(16, 42, 35, .10); }
+  html.light .timetable-progress > span { background: linear-gradient(90deg, #0f8a63, #2bb673, #b8892f); }
+  html.light .icon-tile-live { background: rgba(16, 185, 129, .16); border-color: rgba(13, 148, 136, .35); color: #0b6b55; }
+  html.light .hero-pill-now { border-color: rgba(13, 148, 136, .3); background: rgba(16, 185, 129, .12); color: #0b6b55; }
+  html.light .hero-pill-next { border-color: rgba(184, 137, 47, .35); background: rgba(232, 195, 122, .2); color: #7c520e; }
+  html.light .hero-pill-name { color: #102a23; }
+  html.light .hero-pill-time { color: rgba(16, 42, 35, .65); }
   html.light .next-panel { border-color: rgba(184, 137, 47, .38); background: linear-gradient(160deg, rgba(232, 195, 122, .26), rgba(16, 185, 129, .06) 58%, rgba(255, 255, 255, .5)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 16px 36px -28px rgba(184, 137, 47, .55); }
   html.light .today-chip { color: rgba(16, 42, 35, .56); }
   html.light .today-chip-time { color: rgba(16, 42, 35, .82); }
@@ -578,18 +634,13 @@
   html.light .icon-tile-gold { background: rgba(232, 195, 122, .25); border-color: rgba(184, 137, 47, .35); color: #8a5a12; }
   html.light .badge-now { color: #0b6b55; border-color: rgba(13, 148, 136, .35); background: rgba(16, 185, 129, .16); }
   html.light .badge-next { color: #102a23; }
-  html.light .window-row, html.light .time-box { border-color: rgba(16, 42, 35, .09); background: rgba(16, 42, 35, .035); }
-  html.light .window-label { color: rgba(16, 42, 35, .5); }
   html.light .window-time { color: #102a23; }
-  html.light .window-ref, html.light .other-note, html.light .window-sub { color: rgba(16, 42, 35, .52); }
+  html.light .other-note, html.light .window-sub { color: rgba(16, 42, 35, .52); }
   html.light .prayer-name { color: #102a23; }
   html.light .prayer-arabic { color: rgba(16, 42, 35, .45); }
   html.light .tab-btn { color: rgba(16, 42, 35, .56); }
   html.light .tab-btn:hover { color: #102a23; background: rgba(16, 42, 35, .06); }
   html.light .tab-btn.is-active { background: linear-gradient(180deg, rgba(232, 195, 122, .35), rgba(232, 195, 122, .18)); color: #7c520e; box-shadow: inset 0 0 0 1px rgba(184, 137, 47, .35), 0 6px 16px -12px rgba(184, 137, 47, .7); }
-  html.light .extra-card { border-color: rgba(16, 42, 35, .10); background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .68)); }
-  html.light .extra-card.is-current { border-color: rgba(13, 148, 136, .38); background: linear-gradient(165deg, rgba(16, 185, 129, .16), rgba(255, 255, 255, .55)); }
-  html.light .extra-card.is-next { border-color: rgba(184, 137, 47, .5); background: linear-gradient(165deg, rgba(232, 195, 122, .26), rgba(255, 255, 255, .55)); }
   html.light .table-wrap { scrollbar-color: #9fc7bb #eef5f1; }
   html.light .table-wrap::-webkit-scrollbar-track { background: #eef5f1; }
   html.light .table-wrap::-webkit-scrollbar-thumb { background: #b9d8cf; border-color: #eef5f1; }
@@ -784,15 +835,15 @@
         <!-- top summary: Now / Next salah + clock -->
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[.06] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-emerald-200/80">
+            <span class="hero-pill hero-pill-now">
               <span class="live-dot"></span>
-              <span x-text="hero.current ? t('currentPrayer') : t('nextPrayer')"></span>
+              <span class="hero-pill-label" x-text="t('badgeNow')"></span>
+              <span class="hero-pill-name" x-text="hero.current ? hero.current.name : '—'"></span>
             </span>
-            <span class="text-sm font-semibold tracking-tight text-white/85" x-text="hero.name"></span>
-            <span x-show="hero.current && hero.next" class="inline-flex items-center gap-1.5 rounded-full border border-gold-400/25 bg-gold-400/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-gold-200/90">
-              <span x-text="t('badgeNext')"></span>
-              <span class="font-semibold normal-case tracking-normal" x-text="hero.next && hero.next.name"></span>
-              <span class="mono normal-case tracking-normal" x-text="hero.next && hero.next.time"></span>
+            <span x-show="hero.next" class="hero-pill hero-pill-next">
+              <span class="hero-pill-label" x-text="t('badgeNext')"></span>
+              <span class="hero-pill-name" x-text="hero.next && hero.next.name"></span>
+              <span class="hero-pill-time mono" x-text="hero.next && hero.next.time"></span>
             </span>
           </div>
           <div class="ml-auto text-right">
@@ -835,10 +886,13 @@
               <span class="mono text-base font-semibold text-white/90" x-text="hero.current && hero.current.endTime"></span>
               <span class="text-xs text-white/40" x-text="hero.current ? '(' + hero.current.endDayLabel + ' · ' + hero.current.endName + ')' : ''"></span>
             </p>
-            <p x-show="!hero.current" x-cloak class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/50">
-              <span x-show="hero.gap" class="text-gold-200/75" x-text="hero.gapText"></span>
-              <span x-show="hero.gap" class="text-white/20">·</span>
-              <span x-show="hero.next" x-text="hero.beginsLabel"></span>
+            <p x-show="hero.gap" x-cloak class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/50">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-gold-300/70"></span>
+                <span class="text-gold-200/75" x-text="hero.gapText"></span>
+              </span>
+              <span x-show="hero.next" class="text-white/20">·</span>
+              <span x-show="hero.next" class="text-white/55" x-text="hero.nextLabel"></span>
             </p>
 
             <div class="mt-4 rounded-xl border border-white/[.07] bg-black/[.18] p-3.5 sm:p-4">
@@ -914,75 +968,66 @@
       <!-- TABS (below the hero) -->
       <div class="mt-4 flex flex-wrap items-center gap-2 border-b border-white/[.06] pb-3">
         <div class="inline-flex rounded-lg border border-white/10 bg-white/[.035] p-1" role="tablist" :aria-label="t('prayerViewAria')">
-          <button type="button" role="tab" id="tab-other" aria-controls="panel-other" class="tab-btn" :class="{ 'is-active': tab === 'other' }" :aria-selected="tab === 'other'" @click="tab = 'other'" x-text="t('tabOther')"></button>
-          <button type="button" role="tab" id="tab-five" aria-controls="panel-five" class="tab-btn" :class="{ 'is-active': tab === 'five' }" :aria-selected="tab === 'five'" @click="tab = 'five'" x-text="t('tabFive')"></button>
+          <button type="button" role="tab" id="tab-today" aria-controls="panel-today" class="tab-btn" :class="{ 'is-active': tab === 'today' }" :aria-selected="tab === 'today'" @click="tab = 'today'" x-text="t('today')"></button>
           <button type="button" role="tab" id="tab-30days" aria-controls="panel-30days" class="tab-btn" :class="{ 'is-active': tab === '30days' }" :aria-selected="tab === '30days'" @click="tab = '30days'" x-text="t('tabDays')"></button>
         </div>
       </div>
 
-      <!-- FIVE DAILY PRAYERS: START - END -->
-      <div x-show="tab === 'five'" id="panel-five" role="tabpanel" aria-labelledby="tab-five" class="mt-4">
-        <div class="five-grid">
-          <template x-for="p in fivePrayers" :key="p.key">
-            <article class="prayer-card" :class="{ 'is-next': p.isNext, 'is-current': p.isCurrent && !p.isNext, 'is-past': p.passed && !p.isNext && !p.isCurrent }">
-              <div class="prayer-head">
-                <span class="icon-tile" :class="p.isNext ? 'icon-tile-gold' : ''" x-html="icon(p.icon)"></span>
-                <span x-show="p.isNext" class="badge-next" x-text="t('badgeNext')"></span>
-                <span x-show="p.isCurrent && !p.isNext" class="badge-now" x-text="t('badgeNow')"></span>
-                <span x-show="p.passed && !p.isNext && !p.isCurrent" class="text-white/20 svg-14" x-html="icon('check')"></span>
-              </div>
-              <div class="prayer-name-row">
-                <p class="prayer-name" x-text="p.name"></p>
-                <span class="prayer-arabic font-arabic" x-text="p.arabic"></span>
-              </div>
-              <div class="window-rows">
-                <div class="window-row">
-                  <span class="window-label" x-text="t('starts')"></span>
-                  <span class="window-time mono" x-text="p.startTime"></span>
-                </div>
-                <div class="window-row">
-                  <span class="window-label" x-text="t('ends')"></span>
-                  <span class="window-time mono" x-text="p.endTime"></span>
-                </div>
-              </div>
-              <p class="window-ref" x-text="p.startRef + ' → ' + p.endRef"></p>
-            </article>
-          </template>
+      <!-- TODAY: unified timetable table (Islamic period | prayer | start | end) with animated Now/Next rows -->
+      <div x-show="tab === 'today'" id="panel-today" role="tabpanel" aria-labelledby="tab-today" class="mt-4">
+        <div class="timetable-wrap">
+          <table class="timetable-table" :class="{ 'has-seconds': settings.showSeconds }">
+            <colgroup>
+              <col class="col-period"><col class="col-prayer"><col class="col-start"><col class="col-end">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" x-text="t('timetablePeriod')"></th>
+                <th scope="col" x-text="t('timetablePrayer')"></th>
+                <th scope="col" x-text="t('starts')"></th>
+                <th scope="col" x-text="t('ends')"></th>
+              </tr>
+            </thead>
+            <template x-for="item in todayTimetable" :key="item.key">
+              <tbody class="timetable-item" :data-key="item.key" :data-kind="item.kind" :data-period="item.periodKey">
+                <tr class="timetable-row" :class="{ 'is-current': item.isCurrent, 'is-next': item.isNext && !item.isCurrent, 'is-live': item.isLive, 'is-past': item.passed && !item.isCurrent && !item.isNext }" :data-key="item.key" :data-kind="item.kind">
+                  <td class="period-cell">
+                    <span class="period-icon" :class="item.isNext && !item.isCurrent ? 'is-next-icon' : (item.isLive ? 'is-live-icon' : '')" x-html="icon(item.periodIcon)"></span>
+                    <span class="period-label" x-text="item.periodLabel"></span>
+                  </td>
+                  <td class="prayer-cell">
+                    <div class="prayer-line">
+                      <span class="prayer-names">
+                        <span class="prayer-name" x-text="item.name"></span>
+                        <span class="prayer-arabic font-arabic" x-text="item.arabic"></span>
+                      </span>
+                      <span x-show="item.isCurrent" class="badge-now shrink-0" x-text="t('badgeNow')"></span>
+                      <span x-show="item.isNext && !item.isCurrent" class="badge-next shrink-0" x-text="t('badgeNext')"></span>
+                    </div>
+                    <div x-show="item.isLive" class="timetable-progress" role="progressbar" :aria-valuenow="Math.round(item.progress)" aria-valuemin="0" aria-valuemax="100" :aria-label="t('heroProgressAria', { name: item.name })">
+                      <span :style="'width:' + item.progress + '%'"></span>
+                    </div>
+                  </td>
+                  <td class="time-cell start-cell">
+                    <span class="window-time mono" x-text="item.startTime"></span>
+                    <span class="window-sub" x-text="item.startRef"></span>
+                  </td>
+                  <td class="time-cell end-cell">
+                    <span class="window-time mono" x-text="item.endTime"></span>
+                    <span class="window-sub" x-text="item.endRef"></span>
+                  </td>
+                </tr>
+                <tr x-show="item.note" class="timetable-note-row" :class="{ 'is-current': item.isCurrent, 'is-next': item.isNext && !item.isCurrent, 'is-live': item.isLive }">
+                  <td colspan="4"><p x-show="item.note" class="other-note" x-text="item.note"></p></td>
+                </tr>
+              </tbody>
+            </template>
+          </table>
         </div>
-        <p class="mt-2.5 px-1 text-[10px] leading-relaxed text-white/25" x-text="t('fiveNote')"></p>
-      </div>
-
-      <!-- OTHER PRAYERS & TIMES: START - END -->
-      <div x-show="tab === 'other'" x-cloak id="panel-other" role="tabpanel" aria-labelledby="tab-other" class="mt-4">
-        <div class="other-grid">
-          <template x-for="o in otherTimes" :key="o.key">
-            <article class="extra-card" :class="{ 'is-current': o.isNow, 'is-next': o.isNext }">
-              <div class="extra-card-header">
-                <span class="icon-tile" :class="o.isNext ? 'icon-tile-gold' : ''" x-html="icon(o.icon)"></span>
-                <div class="min-w-0 flex-1">
-                  <p class="prayer-name" x-text="o.name"></p>
-                  <p class="prayer-arabic font-arabic text-xs leading-relaxed" x-text="o.arabic"></p>
-                </div>
-                <span x-show="o.isNow" class="badge-now shrink-0" x-text="t('badgeNow')"></span>
-                <span x-show="o.isNext" class="badge-next shrink-0" x-text="t('badgeNext')"></span>
-              </div>
-              <div class="time-pair">
-                <div class="time-box">
-                  <span class="window-label" x-text="t('starts')"></span>
-                  <span class="window-time mono" x-text="o.startTime"></span>
-                  <span class="window-sub" x-text="o.startRef"></span>
-                </div>
-                <div class="time-box">
-                  <span class="window-label" x-text="t('ends')"></span>
-                  <span class="window-time mono" x-text="o.endTime"></span>
-                  <span class="window-sub" x-text="o.endRef"></span>
-                </div>
-              </div>
-              <p class="other-note" x-text="o.note"></p>
-            </article>
-          </template>
+        <div class="timetable-notes mt-2.5 space-y-1 px-1 text-[10px] leading-relaxed text-white/25">
+          <p x-text="t('fiveNote')"></p>
+          <p x-text="t('otherNote')"></p>
         </div>
-        <p class="mt-2.5 px-1 text-[10px] leading-relaxed text-white/25" x-text="t('otherNote')"></p>
       </div>
 
       <!-- 30 DAYS -->
@@ -1901,6 +1946,19 @@ const METHODS = [
 
 const PRAYER_ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const FIVE_PRAYER_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const TODAY_ORDER = ['imsak', 'fajr', 'sunrise', 'duha', 'dhuhr', 'asr', 'maghrib', 'awwabin', 'isha', 'night', 'witr'];
+const PERIOD_META = {
+  dawn:       { labelKey: 'periodDawn',       icon: 'moon' },
+  day:        { labelKey: 'periodDay',        icon: 'sun' },
+  nightStart: { labelKey: 'periodNightStart', icon: 'moon' },
+  night:      { labelKey: 'periodNight',      icon: 'moon' }
+};
+const PERIOD_BY_KEY = {
+  imsak: 'dawn', fajr: 'dawn',
+  sunrise: 'day', duha: 'day', dhuhr: 'day', asr: 'day',
+  maghrib: 'nightStart',
+  awwabin: 'night', isha: 'night', night: 'night', witr: 'night', tarawih: 'night', tahajjud: 'night'
+};
 const PRAYER_WINDOW_REFS = {
   fajr:    { startRef: 'Dawn', endRef: 'Sunrise' },
   dhuhr:   { startRef: 'After zenith', endRef: 'Asr' },
@@ -2177,7 +2235,7 @@ function prayerApp() {
   return {
     /* UI state */
     booting: true, fatal: '', error: '', notice: '', noticeKind: '', toast: '',
-    settingsOpen: false, locationOpen: false, tab: 'other',
+    settingsOpen: false, locationOpen: false, tab: 'today',
     onboardOpen: false, onbLang: 'en', onbCountry: '', onbLangTouched: false,
     locating: false, searching: false, searched: false, searchError: '', locateError: '',
     searchQuery: '', searchResults: [], searchToken: 0, locationRequest: 0,
@@ -2476,21 +2534,47 @@ function prayerApp() {
         next: this.nextObligatory
       });
     },
-    /* Single view model for the hero card: current window, or the gap before Dhuhr. */
+    /* The active Other window during the sunrise–Dhuhr gap (Sunrise until
+       Duha starts, then Duha/Ishraq until Dhuhr), enriched like currentSalah
+       so the hero mirrors the live timetable card instead of showing "Now —". */
+    get currentOther() {
+      const o = this.otherTimes.find(x => x.isNow);
+      if (!o || !isValidDate(o.start) || !isValidDate(o.end)) return null;
+      const now = this.now.getTime();
+      const span = o.end.getTime() - o.start.getTime();
+      const progress = span > 0 ? clamp(((now - o.start.getTime()) / span) * 100, 0, 100) : 0;
+      const remaining = Math.max(0, Math.floor((o.end.getTime() - now) / 1000));
+      return Object.assign({}, o, {
+        kind: 'other',
+        startDay: this.dayRelation(o.start), endDay: this.dayRelation(o.end),
+        startDayLabel: this.dayRelationLabel(o.start), endDayLabel: this.dayRelationLabel(o.end),
+        endName: o.endRef,
+        progress, remaining, remainingText: this.humanUntil(o.end),
+        countdown: formatHMS(remaining)
+      });
+    },
+    /* Single view model for the hero card: current obligatory window, or the
+       active Other window (Sunrise / Duha) during the sunrise–Dhuhr gap.
+       currentPrayer/currentSalah stay null in that gap. */
     get hero() {
       const current = this.currentSalah;
+      const other = current ? null : this.currentOther;
+      const active = current || other;
       const next = this.nextObligatory;
       const nextLabel = next ? this.t('heroNext', { name: next.name, day: next.dayLabel, time: next.time }) : '';
-      if (current) {
+      if (active) {
         return {
-          mode: 'current', gap: false, current, next,
-          name: current.name, arabic: current.arabic,
-          startTime: current.startTime, endTime: current.endTime,
-          startDay: current.startDay, endDay: current.endDay,
-          startDayLabel: current.startDayLabel, endDayLabel: current.endDayLabel,
-          progress: current.progress, countdown: current.countdown,
-          label: this.t('timeRemainingIn', { name: current.name }),
-          aria: this.t('heroProgressAria', { name: current.name }),
+          mode: current ? 'current' : 'other', gap: !current, current: active, next,
+          name: active.name, arabic: active.arabic,
+          startTime: active.startTime, endTime: active.endTime,
+          startDay: active.startDay, endDay: active.endDay,
+          startDayLabel: active.startDayLabel, endDayLabel: active.endDayLabel,
+          endName: active.endName,
+          progress: active.progress, countdown: active.countdown,
+          label: this.t('timeRemainingIn', { name: active.name }),
+          aria: this.t('heroProgressAria', { name: active.name }),
+          gapText: current ? '' : this.t('noPrayerNow'),
+          beginsLabel: next ? this.t('heroBegins', { day: next.dayLabel, time: next.time }) : this.t('noPrayerNow'),
           nextLabel
         };
       }
@@ -2501,7 +2585,7 @@ function prayerApp() {
         progress: this.progress, countdown: this.countdown,
         label: this.t('timeUntilPrayer', { name }),
         aria: this.t('heroWaitingProgressAria', { name }),
-        gapText: this.t('heroGap'),
+        gapText: this.t('noPrayerNow'),
         beginsLabel: next ? this.t('heroBegins', { day: next.dayLabel, time: next.time }) : this.t('noPrayerNow'),
         nextLabel
       };
@@ -2593,6 +2677,9 @@ function prayerApp() {
         { key: 'duha', name: this.prayerName('duha'), arabic: 'الضحى', icon: 'duha', start: duha, end: t.dhuhr,
           startRef: this.t('refDuhaStart'), endRef: this.t('prayer_dhuhr'),
           note: this.t('noteDuha') },
+        { key: 'awwabin', name: this.prayerName('awwabin'), arabic: 'الأوابين', icon: 'witr', start: t.maghrib, end: t.isha,
+          startRef: this.t('refAfterMaghrib'), endRef: this.t('prayer_isha'),
+          note: this.t('noteAwwabin') },
         { key: 'night', name: this.prayerName('night'), arabic: 'الليل', icon: 'midnight', start: t.maghrib, end: fajrNext,
           startRef: this.t('prayer_maghrib'), endRef: this.t('refFajrNext'),
           note: midnight ? this.t('noteNight', { midnight: this.formatTime(midnight) }) : this.t('noteNightPlain') },
@@ -2627,6 +2714,75 @@ function prayerApp() {
       });
     },
 
+    /* Unified Today timetable: the five daily prayers and Other times in one
+       chronological list. The current obligatory salah (or the active Other
+       window during a gap such as Duha) is marked isLive for the animated
+       highlight and carries its elapsed-window progress. */
+    get todayTimetable() {
+      const others = this.otherTimes;
+      const prayers = this.fivePrayers;
+      if (!others.length && !prayers.length) return [];
+      const now = this.now.getTime();
+      const current = this.currentSalah;
+      const next = this.nextObligatory;
+      const otherByKey = Object.create(null);
+      for (const o of others) otherByKey[o.key] = o;
+      const prayerByKey = Object.create(null);
+      for (const p of prayers) prayerByKey[p.key] = p;
+      const order = TODAY_ORDER.slice();
+      if (otherByKey.tarawih) order.push('tarawih');
+      order.push('tahajjud');
+      let liveKey = current ? current.key : null;
+      if (!liveKey) {
+        const activeOther = others.find(o => o.isNow);
+        liveKey = activeOther ? activeOther.key : null;
+      }
+      const progressOf = (start, end) => {
+        if (!isValidDate(start) || !isValidDate(end) || end.getTime() <= start.getTime()) return 0;
+        return clamp(((now - start.getTime()) / (end.getTime() - start.getTime())) * 100, 0, 100);
+      };
+      const periodOf = (key) => {
+        const pk = PERIOD_BY_KEY[key] || 'night';
+        const meta = PERIOD_META[pk];
+        return { periodKey: pk, periodLabel: this.t(meta.labelKey), periodIcon: meta.icon };
+      };
+      const out = [];
+      for (const key of order) {
+        const period = periodOf(key);
+        if (prayerByKey[key]) {
+          const p = prayerByKey[key];
+          const isCurrent = !!(current && current.key === key);
+          const isNext = !!(next && next.key === key && !p.passed && !p.isCurrent && !isCurrent);
+          const isLive = liveKey === key;
+          const winStart = current && current.key === key ? current.start : p.start;
+          const winEnd = current && current.key === key ? current.end : p.end;
+          out.push(Object.assign({
+            key, kind: 'prayer', name: p.name, arabic: p.arabic, icon: p.icon,
+            start: winStart, end: winEnd,
+            startTime: current && current.key === key ? current.startTime : p.startTime,
+            endTime: current && current.key === key ? current.endTime : p.endTime,
+            startRef: p.startRef, endRef: p.endRef, note: '',
+            isCurrent, isNext, isLive,
+            passed: !isLive && !isCurrent && !isNext && !!p.passed,
+            progress: isLive ? progressOf(winStart, winEnd) : 0
+          }, period));
+        } else if (otherByKey[key]) {
+          const o = otherByKey[key];
+          const isLive = liveKey === key;
+          const ended = isValidDate(o.end) && o.end.getTime() <= now;
+          out.push(Object.assign({
+            key, kind: 'other', name: o.name, arabic: o.arabic, icon: o.icon,
+            start: o.start, end: o.end, startTime: o.startTime, endTime: o.endTime,
+            startRef: o.startRef, endRef: o.endRef, note: o.note,
+            isCurrent: isLive, isNext: false, isLive,
+            passed: ended && !isLive,
+            progress: isLive ? progressOf(o.start, o.end) : 0
+          }, period));
+        }
+      }
+      return out;
+    },
+
     /* Unified hero strip: today's five prayers interleaved chronologically with
        the other times, carrying the same current/next flags as their panels. */
     get heroGlance() {
@@ -2638,7 +2794,7 @@ function prayerApp() {
       for (const o of others) otherByKey[o.key] = o;
       const prayerByKey = Object.create(null);
       for (const p of prayers) prayerByKey[p.key] = p;
-      const order = ['imsak', 'fajr', 'sunrise', 'duha', 'dhuhr', 'asr', 'maghrib', 'isha', 'night', 'witr'];
+      const order = TODAY_ORDER.slice();
       if (otherByKey.tarawih) order.push('tarawih');
       order.push('tahajjud');
       const out = [];

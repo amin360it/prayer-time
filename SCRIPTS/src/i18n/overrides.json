@@ -97,6 +97,26 @@
     "compassN": "উত্তর",
     "compassE": "পূর্ব",
     "compassS": "দক্ষিণ",
-    "compassW": "পশ্চিম"
+    "compassW": "পশ্চিম",
+    "prayer_awwabin": "আওয়াবিন",
+    "refAfterMaghrib": "মাগরিবের পর",
+    "noteAwwabin": "মাগরিবের পর থেকে এশা পর্যন্ত পড়া নফল নামাজ।",
+    "timetablePeriod": "ইসলামি সময়কাল",
+    "timetablePrayer": "নামাজ",
+    "periodNightStart": "রাত (দিন শুরু)",
+    "periodNight": "রাত",
+    "periodDawn": "রাত / ভোর",
+    "periodDay": "দিন"
+  },
+  "ar": {
+    "prayer_awwabin": "الأوابين",
+    "refAfterMaghrib": "بعد المغرب",
+    "noteAwwabin": "صلاة تطوع بعد المغرب حتى العشاء.",
+    "timetablePeriod": "الفترة الإسلامية",
+    "timetablePrayer": "الصلاة",
+    "periodNightStart": "الليل (بداية اليوم)",
+    "periodNight": "الليل",
+    "periodDawn": "الليل / الفجر",
+    "periodDay": "النهار"
   }
 }

@@ -11,7 +11,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'salah-times-v4';
+const CACHE_VERSION = 'salah-times-v7';
 const CORE = ['./index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

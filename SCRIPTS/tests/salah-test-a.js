@@ -217,11 +217,12 @@ function refTimes(loc, dateParts, meta, opts) {
       const fiveOk = five.length === 5 && five.every((p, i) => p.k === exp[i][0] && p.s === exp[i][1] && p.e === exp[i][2]);
       const other = d.otherTimes.map(o => ({ k: o.key, n: o.name, s: o.startTime, e: o.endTime, now: o.isNow, next: o.isNext, note: o.note }));
       const o = {}; other.forEach(x => o[x.k] = x);
-      const keysOk = other.map(x => x.k).join(',') === 'imsak,sunrise,duha,night,witr,tahajjud';
+      const keysOk = other.map(x => x.k).join(',') === 'imsak,sunrise,duha,awwabin,night,witr,tahajjud';
       const edges = {
         imsak: o.imsak.s === fmt(new Date(t.fajr.getTime() - 600000)) && o.imsak.e === fmt(t.fajr),
         sunrise: o.sunrise.s === fmt(t.sunrise) && o.sunrise.e === fmt(new Date(t.sunrise.getTime() + 900000)),
         duha: o.duha.s === o.sunrise.e && o.duha.e === fmt(t.dhuhr),
+        awwabin: o.awwabin.s === fmt(t.maghrib) && o.awwabin.e === fmt(t.isha),
         witr: o.witr.s === fmt(t.isha) && o.witr.e === fmt(tm.fajr),
         night: o.night.s === fmt(t.maghrib) && o.night.e === fmt(tm.fajr) && o.night.note.includes(fmt(d.sunnah.middleOfTheNight)),
         tahajjud: o.tahajjud.s === fmt(d.sunnah.lastThirdOfTheNight) && o.tahajjud.e === fmt(tm.fajr)
@@ -243,31 +244,43 @@ function refTimes(loc, dateParts, meta, opts) {
     } finally { d.now = new Date(); d.resetPreferences(); d.recalculate(); d.startClock(); }
   })()`);
   check('5 Prayers list has exactly Fajr, Dhuhr, Asr, Maghrib, Isha with start/end dates', s.fiveOk, s.five);
-  check('Other tab lists Imsak, Sunrise, Duha/Ishraq, Night & Islamic midnight, Witr, Tahajjud', s.keysOk, s.other.map(x => x.k));
-  check('Other start/end windows match Fajr, sunrise, Dhuhr, Isha, Maghrib, Fajr(tomorrow), last third', Object.values(s.edges).every(Boolean), s.edges);
-  check('6:11 PM: Maghrib Now, Isha Next, earlier prayers passed; Night Now, Witr Next', s.b611.cur === 'maghrib' && s.b611.next === 'isha' && s.b611.past === 'fajr,dhuhr,asr' && s.b611.oNow === 'night' && s.b611.oNext === 'witr', s.b611);
+  check('Other times list has exactly Imsak, Sunrise, Duha/Ishraq, Awwabin, Night & Islamic midnight, Witr, Tahajjud', s.keysOk, s.other.map(x => x.k));
+  check('Other start/end windows match Fajr, sunrise, Dhuhr, Maghrib→Isha, Isha, Fajr(tomorrow), last third', Object.values(s.edges).every(Boolean), s.edges);
+  check('6:11 PM: Maghrib Now, Isha Next, earlier prayers passed; Awwabin + Night Now, Witr Next', s.b611.cur === 'maghrib' && s.b611.next === 'isha' && s.b611.past === 'fajr,dhuhr,asr' && s.b611.oNow === 'awwabin,night' && s.b611.oNext === 'witr', s.b611);
   check('6:40 AM: Sunrise window is Now; Duha next', s.morning.now === 'sunrise' && s.morning.next === 'duha', s.morning);
   check('5:10 AM: Imsak is Now; Sunrise next', s.imsakNow.now === 'imsak' && s.imsakNow.next === 'sunrise', s.imsakNow);
   check('2:00 AM: Fajr is Next, Isha not marked passed; next Other is Imsak', s.late.five.startsWith('fajr:N ') && s.late.five.indexOf('isha:P') === -1 && s.late.oNext === 'imsak', s.late);
-  check('Ramadan adds Tarawih to Other (Isha -> Fajr)', s.ramadan.isRamadan === true && s.ramadan.keys === 'imsak,sunrise,duha,night,witr,tarawih,tahajjud', s.ramadan);
+  check('Ramadan adds Tarawih to Other (Isha -> Fajr)', s.ramadan.isRamadan === true && s.ramadan.keys === 'imsak,sunrise,duha,awwabin,night,witr,tarawih,tahajjud', s.ramadan);
   check('30-day rows carry start–end ranges for all five prayers (30 rows)', s.rangesOk, s.r0);
   check('30-day ranges equal start – end (Isha ends at next day Fajr)', s.rowOk && s.r0.isha.endsWith(s.r1fajr), { r0: s.r0, r1fajr: s.r1fajr });
 
   const tabsUi = await page.evaluate(`(async () => {
     const d = ${D};
-    await new Promise(r => setTimeout(r, 90));
+    d.applyLocation({ name: 'Dhaka', region: 'Dhaka Division', country: 'Bangladesh', lat: 23.8103, lng: 90.4125, timezone: 'Asia/Dhaka', source: 'search' });
+    d.settings.showSeconds = false; d.settings.hour12 = true; d.settings.madhab = 'shafi';
+    d.stopClock();
+    d.now = new Date('2026-12-20T12:11:00Z'); d.recalculate(); // 6:11 PM Dhaka: Maghrib current, Isha next
+    await new Promise(r => setTimeout(r, 120));
     const vis = id => document.getElementById(id).offsetParent !== null;
+    const norm = s => String(s || '').replace(/\\s+/g, ' ').trim();
     const tabName = () => { const el = document.querySelector('[role=tab].is-active'); return el ? el.textContent.trim() : ''; };
+    const today = document.getElementById('panel-today');
+    const cards = () => [...document.querySelectorAll('#panel-today .timetable-row')].filter(e => e.offsetParent !== null);
+    const cardNames = els => els.map(e => norm(e.querySelector('.prayer-name').textContent));
+    const rowAnim = (el) => { if (!el) return ''; const td = el.querySelector('td'); return td ? getComputedStyle(td).animationName : ''; };
     const r = {
       tabs: [...document.querySelectorAll('[role=tab]')].map(b => b.textContent.trim()).join('|'),
       active: tabName(),
-      five: vis('panel-five'), other: vis('panel-other'), days: vis('panel-30days'),
+      today: vis('panel-today'), days: vis('panel-30days'),
       tabsInHero: !!document.querySelector('.hero [role=tablist]'),
       tabsInPrayerSection: !!document.querySelector('section[aria-labelledby="today-heading"] [role=tablist]'),
       tabsAfterHero: (() => { const tl = document.querySelector('[role=tablist]'); const hero = document.querySelector('.hero'); return !!(tl && hero && (hero.compareDocumentPosition(tl) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
       heroStripInHero: !!document.querySelector('.hero #hero-times-strip'),
       heroStripAtTop: (() => { const s = document.getElementById('hero-times-strip'); const h = document.getElementById('next-prayer-heading'); return !!(s && h && (s.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
       nowNextAtTop: (() => { const badge = document.querySelector('.hero .live-dot'); const s = document.getElementById('hero-times-strip'); return !!(badge && s && (badge.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
+      heroSummaryNow: norm((document.querySelector('.hero-pill-now') || {}).textContent),
+      heroSummaryNext: norm((document.querySelector('.hero-pill-next') || {}).textContent),
+      heroSummaryNowBeforeStrip: (() => { const p = document.querySelector('.hero-pill-now'); const s = document.getElementById('hero-times-strip'); return !!(p && s && (p.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
       heroDecorCount: document.querySelectorAll('.hero .pointer-events-none').length,
       heroChips: [...document.querySelectorAll('#hero-times-strip .today-chip')].map(c => c.querySelector('.today-chip-name').textContent.trim()),
       heroStrips: document.querySelectorAll('.hero .hero-strip').length,
@@ -283,51 +296,73 @@ function refTimes(loc, dateParts, meta, opts) {
       nowBadgeTexts: [...document.querySelectorAll('#hero-times-strip .chip-badge.badge-now')].map(b => b.textContent.trim()),
       nextBadgeTexts: [...document.querySelectorAll('#hero-times-strip .chip-badge.badge-next')].map(b => b.textContent.trim())
     };
+    const liveEl = today ? today.querySelector('.timetable-row.is-live') : null;
+    const nextEl = today ? today.querySelector('.timetable-row.is-next:not(.is-live)') : null;
+    const liveBar = liveEl ? liveEl.querySelector('.timetable-progress') : null;
+    const expLiveKey = d.currentSalah ? d.currentSalah.key : ((d.otherTimes.find(o => o.isNow) || {}).key || null);
+    const liveBarSpan = liveBar ? liveBar.querySelector('span') : null;
     r.default = {
-      other: vis('panel-other'), five: vis('panel-five'), days: vis('panel-30days'),
-      cards: [...document.querySelectorAll('#panel-other .extra-card')].filter(e => e.offsetParent !== null).length,
-      boxes: [...document.querySelectorAll('#panel-other .extra-card .time-box')].filter(e => e.offsetParent !== null).length,
-      labels: [...document.querySelectorAll('#panel-other .extra-card .window-label')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join(','),
+      today: vis('panel-today'), days: vis('panel-30days'),
+      tabs: ['tab-today', 'tab-30days'].map(id => { const el = document.getElementById(id); return el ? el.textContent.trim() : ''; }),
+      headCells: [...document.querySelectorAll('#panel-today thead th')].map(e => norm(e.textContent)),
+      cards: cards().length,
+      names: cardNames(cards()),
+      periods: [...new Set([...document.querySelectorAll('#panel-today .timetable-row .period-label')].filter(e => e.offsetParent !== null).map(e => norm(e.textContent)))],
+      periodByKey: Object.fromEntries([...document.querySelectorAll('#panel-today .timetable-row')].filter(e => e.offsetParent !== null).map(e => [e.getAttribute('data-key'), norm((e.querySelector('.period-label') || {}).textContent)])),
+      boxes: [...document.querySelectorAll('#panel-today .timetable-row .time-cell')].filter(e => e.offsetParent !== null).length,
+      refs: [...document.querySelectorAll('#panel-today .timetable-row .window-sub')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()),
+      notes: [...document.querySelectorAll('#panel-today .timetable-notes p')].filter(e => e.offsetParent !== null).map(e => norm(e.textContent)),
+      itemNotes: [...document.querySelectorAll('#panel-today .timetable-note-row .other-note')].filter(e => e.offsetParent !== null).map(e => norm(e.textContent)),
+      awwabinRow: norm((cards().find(e => e.getAttribute('data-key') === 'awwabin') || {}).textContent || ''),
+      current: cardNames(cards().filter(e => e.classList.contains('is-current'))),
+      next: cardNames(cards().filter(e => e.classList.contains('is-next'))),
+      live: cardNames(cards().filter(e => e.classList.contains('is-live'))),
+      liveKey: liveEl ? liveEl.getAttribute('data-key') : null, expLiveKey,
+      liveCount: cards().filter(e => e.classList.contains('is-live')).length,
+      liveAnim: rowAnim(liveEl),
+      nextAnim: rowAnim(nextEl),
+      liveBar: !!(liveBar && liveBar.getAttribute('role') === 'progressbar' && liveBarSpan && /width/.test(liveBarSpan.getAttribute('style') || '') && parseFloat(liveBarSpan.style.width) >= 0),
+      liveBarCount: cards().filter(e => { const b = e.querySelector('.timetable-progress'); return !!(b && b.offsetParent !== null); }).length,
+      nowBadgeCount: cards().filter(e => { const b = e.querySelector('.badge-now'); return !!(b && b.offsetParent !== null); }).length,
+      nextBadgeCount: cards().filter(e => { const b = e.querySelector('.badge-next'); return !!(b && b.offsetParent !== null); }).length,
+      fajrCard: norm((cards().find(e => e.getAttribute('data-key') === 'fajr') || {}).textContent || ''),
       basedOn: vis('based-on-bar')
     };
-    document.getElementById('tab-five').click(); await new Promise(r => setTimeout(r, 110));
-    r.fiveView = {
-      five: vis('panel-five'), other: vis('panel-other'), days: vis('panel-30days'),
-      cards: [...document.querySelectorAll('#panel-five .prayer-card')].filter(e => e.offsetParent !== null).length,
-      rows: [...document.querySelectorAll('#panel-five .prayer-card .window-row')].filter(e => e.offsetParent !== null).length,
-      labels: [...document.querySelectorAll('#panel-five .prayer-card .window-label')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join(','),
-      basedOn: vis('based-on-bar'), active: tabName()
-    };
-    const first = document.querySelector('#panel-five .prayer-card');
-    r.firstCard = first ? first.textContent.replace(/\\s+/g, ' ').trim() : '';
     document.getElementById('tab-30days').click(); await new Promise(r => setTimeout(r, 110));
-    r.afterDays = { days: vis('panel-30days'), other: vis('panel-other'), five: vis('panel-five'), rows: document.querySelectorAll('.times-days tbody tr').length, head: [...document.querySelectorAll('.times-days thead th')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).join('|'), firstRow: [...document.querySelectorAll('.times-days tbody tr')[0].querySelectorAll('td')].map(t => t.textContent.replace(/\\s+/g, ' ').trim()).join('|'), basedOn: vis('based-on-bar'), active: tabName() };
-    document.getElementById('tab-other').click(); await new Promise(r => setTimeout(r, 90));
+    r.afterDays = { days: vis('panel-30days'), today: vis('panel-today'), rows: document.querySelectorAll('.times-days tbody tr').length, head: [...document.querySelectorAll('.times-days thead th')].map(t => norm(t.textContent)).join('|'), firstRow: [...document.querySelectorAll('.times-days tbody tr')[0].querySelectorAll('td')].map(t => norm(t.textContent)).join('|'), basedOn: vis('based-on-bar'), active: tabName() };
+    document.getElementById('tab-today').click(); await new Promise(r => setTimeout(r, 90));
     r.backActive = tabName();
+    d.now = new Date(); d.recalculate(); d.startClock();
     return r;
   })()`);
-  check('tabs sit below the hero in the prayer-times section and read "Other | 5 Prayers | 30 days" with Other active by default', tabsUi.tabs === 'Other|5 Prayers|30 days' && tabsUi.active === 'Other' && !tabsUi.tabsInHero && tabsUi.tabsInPrayerSection && tabsUi.tabsAfterHero && tabsUi.default.other && !tabsUi.default.five && !tabsUi.default.days, tabsUi);
-  const expHeroNames = ['Imsak', 'Fajr', 'Sunrise', 'Duha / Ishraq', 'Dhuhr', 'Asr', 'Maghrib', 'Isha', 'Night & Islamic midnight', 'Witr'];
+  check('tabs sit below the hero in the prayer-times section and read "Today | 30 days" with Today active by default', tabsUi.tabs === 'Today|30 days' && tabsUi.active === 'Today' && !tabsUi.tabsInHero && tabsUi.tabsInPrayerSection && tabsUi.tabsAfterHero && tabsUi.default.today && !tabsUi.default.days, tabsUi);
+  check('hero top shows Now and Next summary pills before the combined glance strip', tabsUi.heroSummaryNow.startsWith('Now') && tabsUi.heroSummaryNext.startsWith('Next') && tabsUi.heroSummaryNowBeforeStrip, { now: tabsUi.heroSummaryNow, next: tabsUi.heroSummaryNext });
+  const expHeroNames = ['Imsak', 'Fajr', 'Sunrise', 'Duha / Ishraq', 'Dhuhr', 'Asr', 'Maghrib', 'Awwabin', 'Isha', 'Night & Islamic midnight', 'Witr'];
   if (tabsUi.heroChips.includes('Tarawih')) expHeroNames.push('Tarawih');
   expHeroNames.push('Tahajjud / Qiyam');
-  const expCurNames = [...new Set([...tabsUi.otherCurrent, ...tabsUi.fiveCurrent])].sort();
-  const expNextNames = [...new Set([...tabsUi.otherNext, ...tabsUi.fiveNext])].sort();
   check('hero shows Now/Next summary and one combined Other + 5-prayer strip at the top (no background moon) with Now/Next badges matching current/next flags',
     tabsUi.heroStrips === 1 && tabsUi.oldStrips === 0 && tabsUi.heroStripInHero && tabsUi.heroStripAtTop && tabsUi.nowNextAtTop && tabsUi.heroDecorCount === 0 && tabsUi.heroChips.join('|') === expHeroNames.join('|') &&
-    [...tabsUi.heroCurrent].sort().join('|') === expCurNames.join('|') &&
-    [...tabsUi.heroNext].sort().join('|') === expNextNames.join('|') &&
-    [...tabsUi.heroNowNames].sort().join('|') === [...tabsUi.heroCurrent].sort().join('|') &&
-    [...tabsUi.heroNextNames].sort().join('|') === [...tabsUi.heroNext].sort().join('|') &&
-    tabsUi.nowBadgeTexts.length === tabsUi.heroCurrent.length && tabsUi.nowBadgeTexts.every(t => t === 'Now') &&
-    tabsUi.nextBadgeTexts.length === tabsUi.heroNext.length && tabsUi.nextBadgeTexts.every(t => t === 'Next'),
-    { chips: tabsUi.heroChips, exp: expHeroNames, cur: [tabsUi.heroCurrent, expCurNames], next: [tabsUi.heroNext, expNextNames], now: [tabsUi.heroNowNames, tabsUi.nowBadgeTexts], nxt: [tabsUi.heroNextNames, tabsUi.nextBadgeTexts] });
-  check('Other tab renders 6 cards with 12 start/end boxes, Based on bar visible', tabsUi.default.other && !tabsUi.default.five && !tabsUi.default.days && tabsUi.default.cards === 6 && tabsUi.default.boxes === 12 && tabsUi.default.labels === 'Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends' && tabsUi.default.basedOn, tabsUi.default);
-  check('5 Prayers tab renders 5 cards, each with Starts + Ends rows (10 rows)', tabsUi.fiveView.five && !tabsUi.fiveView.other && !tabsUi.fiveView.days && tabsUi.fiveView.cards === 5 && tabsUi.fiveView.rows === 10 && tabsUi.fiveView.labels === 'Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends,Starts,Ends' && tabsUi.fiveView.active === '5 Prayers' && tabsUi.fiveView.basedOn, tabsUi.fiveView);
-  check('first card shows name, Arabic and both times', /Fajr/.test(tabsUi.firstCard) && /Starts/.test(tabsUi.firstCard) && /Ends/.test(tabsUi.firstCard) && /AM|PM/.test(tabsUi.firstCard), tabsUi.firstCard);
+    tabsUi.heroCurrent.join('|') === 'Maghrib' && tabsUi.heroNext.join('|') === 'Isha' &&
+    tabsUi.heroNowNames.join('|') === 'Maghrib' && tabsUi.heroNextNames.join('|') === 'Isha' &&
+    tabsUi.nowBadgeTexts.length === 1 && tabsUi.nowBadgeTexts[0] === 'Now' &&
+    tabsUi.nextBadgeTexts.length === 1 && tabsUi.nextBadgeTexts[0] === 'Next' &&
+    !tabsUi.heroNowNames.includes('Awwabin') && !tabsUi.heroNowNames.includes('Night & Islamic midnight') &&
+    !tabsUi.heroNextNames.includes('Awwabin') && !tabsUi.heroNextNames.includes('Witr'),
+    { chips: tabsUi.heroChips, exp: expHeroNames, cur: tabsUi.heroCurrent, next: tabsUi.heroNext, now: [tabsUi.heroNowNames, tabsUi.nowBadgeTexts], nxt: [tabsUi.heroNextNames, tabsUi.nextBadgeTexts], rawOtherCur: tabsUi.otherCurrent, rawOtherNext: tabsUi.otherNext });
+  const expTodayNames = ['Imsak', 'Fajr', 'Sunrise', 'Duha / Ishraq', 'Dhuhr', 'Asr', 'Maghrib', 'Awwabin', 'Isha', 'Night & Islamic midnight', 'Witr'];
+  if (tabsUi.default.names.includes('Tarawih')) expTodayNames.push('Tarawih');
+  expTodayNames.push('Tahajjud / Qiyam');
+  const nToday = expTodayNames.length;
+  check('Today tab renders the chronological timetable as an Islamic Period | Prayer | Starts | Ends table with Awwabin, start/end refs and both footnotes', tabsUi.default.today && !tabsUi.default.days && tabsUi.default.tabs.join('|') === 'Today|30 days' && tabsUi.default.headCells.join('|') === 'Islamic Period|Prayer|Starts|Ends' && tabsUi.default.cards === nToday && tabsUi.default.names.join('|') === expTodayNames.join('|') && tabsUi.default.boxes === nToday * 2 && tabsUi.default.refs.length === nToday * 2 && tabsUi.default.notes.length === 2 && /Each obligatory prayer/.test(tabsUi.default.notes[0]) && /Imsak \(10 min before Fajr\)/.test(tabsUi.default.notes[1]) && tabsUi.default.basedOn, tabsUi.default);
+  check('period column labels each row (Night / Dawn, Day, Night (day begins), Night) with period icons and Awwabin note', tabsUi.default.periods.join('|') === 'Night / Dawn|Day|Night (day begins)|Night' && tabsUi.default.periodByKey.fajr === 'Night / Dawn' && tabsUi.default.periodByKey.dhuhr === 'Day' && tabsUi.default.periodByKey.asr === 'Day' && tabsUi.default.periodByKey.maghrib === 'Night (day begins)' && tabsUi.default.periodByKey.awwabin === 'Night' && tabsUi.default.periodByKey.isha === 'Night' && tabsUi.default.periodByKey.tahajjud === 'Night' && /Awwabin/.test(tabsUi.default.awwabinRow) && /After Maghrib/.test(tabsUi.default.awwabinRow) && /Isha/.test(tabsUi.default.awwabinRow) && tabsUi.default.itemNotes.some(n => /Voluntary prayer after Maghrib until Isha/.test(n)), { periods: tabsUi.default.periods, map: tabsUi.default.periodByKey, awwabin: tabsUi.default.awwabinRow });
+  check('current obligatory salah/active Other window carries the animated Now highlight (green pulse + sheen) and elapsed-window progress bar', tabsUi.default.liveCount === 1 && tabsUi.default.liveKey === tabsUi.default.expLiveKey && tabsUi.default.liveKey === 'maghrib' && tabsUi.default.live.length === 1 && tabsUi.default.live[0] === 'Maghrib' && /currentPulseRow/.test(tabsUi.default.liveAnim) && /currentSheenRow/.test(tabsUi.default.liveAnim) && tabsUi.default.liveBar && tabsUi.default.liveBarCount === 1, tabsUi.default);
+  check('next obligatory salah row carries the animated Next highlight (gold pulse + sheen)', tabsUi.default.next.length === 1 && tabsUi.default.next[0] === 'Isha' && /nextPulseRow/.test(tabsUi.default.nextAnim) && /nextSheenRow/.test(tabsUi.default.nextAnim), { next: tabsUi.default.next, anim: tabsUi.default.nextAnim });
+  check('Now/Next badges in the combined timetable match the current/next items', tabsUi.default.nowBadgeCount === tabsUi.default.current.length && tabsUi.default.nextBadgeCount === tabsUi.default.next.length && tabsUi.default.current.join('|') === 'Maghrib' && tabsUi.default.current.includes(tabsUi.default.live[0]) && tabsUi.default.next.join('|') === 'Isha', { current: tabsUi.default.current, next: tabsUi.default.next, live: tabsUi.default.live, now: tabsUi.default.nowBadgeCount, nxt: tabsUi.default.nextBadgeCount });
+  check('Fajr row shows name, Arabic and both start/end times', /Fajr/.test(tabsUi.default.fajrCard) && /[\u0600-\u06FF]/.test(tabsUi.default.fajrCard) && (tabsUi.default.fajrCard.match(/AM|PM/g) || []).length >= 2, tabsUi.default.fajrCard);
   const dayHeads = tabsUi.afterDays.head.split('|');
-  check('30 days tab renders 30 rows with start–end headers (to Sunrise/Asr/Maghrib/Isha/Fajr)', tabsUi.afterDays.days && !tabsUi.afterDays.other && !tabsUi.afterDays.five && tabsUi.afterDays.rows === 30 && dayHeads.length === 6 && dayHeads[1] === 'Fajr to Sunrise' && dayHeads[2] === 'Dhuhr to Asr' && dayHeads[3] === 'Asr to Maghrib' && dayHeads[4] === 'Maghrib to Isha' && dayHeads[5] === 'Isha to Fajr', tabsUi.afterDays.head);
+  check('30 days tab renders 30 rows with start–end headers (to Sunrise/Asr/Maghrib/Isha/Fajr)', tabsUi.afterDays.days && !tabsUi.afterDays.today && tabsUi.afterDays.rows === 30 && dayHeads.length === 6 && dayHeads[1] === 'Fajr to Sunrise' && dayHeads[2] === 'Dhuhr to Asr' && dayHeads[3] === 'Asr to Maghrib' && dayHeads[4] === 'Maghrib to Isha' && dayHeads[5] === 'Isha to Fajr', tabsUi.afterDays.head);
   check('30 days first row cells show "start – end" windows; Based on bar hidden', (tabsUi.afterDays.firstRow.match(/ – /g) || []).length === 5 && /Fajr|Dec|Today/.test(tabsUi.afterDays.firstRow) && !tabsUi.afterDays.basedOn && tabsUi.afterDays.active === '30 days', tabsUi.afterDays.firstRow);
-  check('clicking back to Other reactivates it', tabsUi.backActive === 'Other', tabsUi.backActive);
+  check('clicking back to Today reactivates it', tabsUi.backActive === 'Today', tabsUi.backActive);
 
   // 3e. Comparison table has been removed from the UI
   const removedTable = await page.evaluate(`(() => { const d = ${D}; return { hasComparison: 'comparison' in d, hasVariance: 'variance' in d, heading: !!document.getElementById('methods-heading'), methodsTable: document.querySelectorAll('.times-methods').length, methodCount: d.methods.length }; })()`);
@@ -564,9 +599,11 @@ function refTimes(loc, dateParts, meta, opts) {
           heading: norm(document.querySelector('#next-prayer-heading').textContent),
           countdown: norm(document.querySelector('.hero .mono.mt-1').textContent),
           barNow: bar.getAttribute('aria-valuenow'), aria: bar.getAttribute('aria-label'),
-          badge: norm(document.querySelector('.hero .live-dot').nextElementSibling.textContent),
+          nowPill: norm((document.querySelector('.hero-pill-now') || {}).textContent),
+          nextPill: norm((document.querySelector('.hero-pill-next') || {}).textContent),
           labelShown: visPs.includes(h.label),
           visibleParagraphs: visPs,
+          live: (() => { const el = document.querySelector('#panel-today .timetable-row.is-live'); if (!el) return null; const pr = el.querySelector('.timetable-progress'); return { key: el.getAttribute('data-key'), barNow: pr ? pr.getAttribute('aria-valuenow') : null }; })(),
           text: norm(document.querySelector('.hero').textContent)
         }
       };
@@ -585,6 +622,7 @@ function refTimes(loc, dateParts, meta, opts) {
     out.fajr = await at('fajr', '2026-12-19T23:30:00Z'); // 05:30 Dhaka Dec 20
     const gapDate = new Date(d.dayTimes.sunrise.getTime() + 60000);
     out.gap = await at('gap', gapDate);
+    out.duhaGap = await at('duhaGap', new Date(d.dayTimes.sunrise.getTime() + 2 * 3600000));
     out.dhuhr = await at('dhuhr', d.dayTimes.dhuhr);
     out.maghrib = await at('maghrib', '2026-12-20T12:11:00Z'); // 18:11 Dhaka Dec 20
     out.isha = await at('isha', '2026-12-20T17:00:00Z'); // 23:00 Dhaka Dec 20
@@ -597,17 +635,19 @@ function refTimes(loc, dateParts, meta, opts) {
   check('00:30 pre-Fajr: current salah is yesterday\'s Isha running until today\'s Fajr', p.currentPrayer && p.currentPrayer.key === 'isha' && p.currentSalah && p.currentSalah.key === 'isha' && p.currentSalah.startDay === 'yesterday' && p.currentSalah.endDay === 'today' && p.currentSalah.endDayLabel === 'today' && p.currentSalah.endName === 'Fajr' && p.currentSalah.startTime === '6:36 PM' && p.currentSalah.endTime === '5:15 AM', p.currentSalah || p);
   check('00:30 pre-Fajr: hero shows Isha, Starts/Ends, progress and remaining time', p.hero.mode === 'current' && p.hero.gap === false && p.hero.name === 'Isha' && p.hero.countdown === '04:45:00' && p.hero.label === 'Time remaining in Isha' && p.hero.nextLabel === 'Next: Fajr · today 5:15 AM' && p.currentSalah.countdown === '04:45:00' && Math.round(p.currentSalah.progress) === 55 && p.currentSalah.startLabel === 'Started yesterday at 6:36 PM' && p.currentSalah.endLabel === 'Ends today at 5:15 AM', p.hero);
   check('00:30 pre-Fajr: next obligatory is today\'s Fajr (not tomorrow)', p.nextObligatory && p.nextObligatory.key === 'fajr' && p.nextObligatory.tomorrow === false && p.nextObligatory.day === 'today' && p.nextObligatory.time === '5:15 AM', p.nextObligatory);
-  check('00:30 pre-Fajr: hero DOM matches getters (heading, countdown, aria, Starts/Ends, next line)', p.dom.heading === 'Isha' && p.dom.countdown === '04:45:00' && p.dom.barNow === '55' && p.dom.aria === 'Progress of the current Isha prayer window' && p.dom.labelShown && p.dom.text.includes('Starts 6:36 PM yesterday') && p.dom.text.includes('Ends 5:15 AM (today · Fajr)') && p.dom.text.includes('Next: Fajr · today 5:15 AM') && p.dom.text.includes('Current prayer'), p.dom);
+  check('00:30 pre-Fajr: hero DOM matches getters (heading, countdown, aria, Starts/Ends, now/next pills, next line)', p.dom.heading === 'Isha' && p.dom.countdown === '04:45:00' && p.dom.barNow === '55' && p.dom.aria === 'Progress of the current Isha prayer window' && p.dom.nowPill === 'Now Isha' && p.dom.nextPill === 'Next Fajr 5:15 AM' && p.dom.labelShown && p.dom.text.includes('Starts 6:36 PM yesterday') && p.dom.text.includes('Ends 5:15 AM (today · Fajr)') && p.dom.text.includes('Next: Fajr · today 5:15 AM'), p.dom);
   const f = hero.fajr;
   check('05:30 Fajr: hero shows current Fajr window until Sunrise and next Dhuhr', f.currentSalah && f.currentSalah.key === 'fajr' && f.currentSalah.startDay === 'today' && f.currentSalah.endDay === 'today' && f.currentSalah.endTime === '6:36 AM' && f.currentSalah.endName === 'Sunrise' && f.hero.mode === 'current' && f.hero.name === 'Fajr' && f.hero.countdown === '01:06:00' && Math.round(f.currentSalah.progress) === 19 && f.nextObligatory.key === 'dhuhr' && f.nextObligatory.tomorrow === false && f.nextObligatory.time === '11:57 AM' && f.hero.nextLabel === 'Next: Dhuhr · today 11:57 AM', { cs: f.currentSalah, hero: f.hero, next: f.nextObligatory });
-  check('05:30 Fajr: hero DOM reflects Fajr, countdown, progress and next Dhuhr', f.dom.heading === 'Fajr' && f.dom.countdown === '01:06:00' && f.dom.barNow === '19' && f.dom.labelShown && f.dom.text.includes('Next: Dhuhr · today 11:57 AM') && f.dom.text.includes('Current prayer'), f.dom);
+  check('05:30 Fajr: hero DOM reflects Fajr, now/next pills, countdown, progress and next Dhuhr', f.dom.heading === 'Fajr' && f.dom.countdown === '01:06:00' && f.dom.barNow === '19' && f.dom.nowPill === 'Now Fajr' && f.dom.nextPill === 'Next Dhuhr 11:57 AM' && f.dom.labelShown && f.dom.text.includes('Next: Dhuhr · today 11:57 AM'), f.dom);
   const g = hero.gap;
   check('sunrise→Dhuhr gap: no current prayer/salah; next obligatory is today\'s Dhuhr', g.currentPrayer === null && g.currentSalah === null && g.nextObligatory && g.nextObligatory.key === 'dhuhr' && g.nextObligatory.tomorrow === false && g.nextObligatory.time === '11:57 AM' && g.nextPrayer && g.nextPrayer.key === 'dhuhr', g);
-  check('sunrise→Dhuhr gap: hero waits for Dhuhr with gap text and begins label', g.hero.mode === 'waiting' && g.hero.gap === true && g.hero.name === 'Dhuhr' && g.hero.label === 'Time until Dhuhr' && g.hero.gapText === 'Duha time — no obligatory prayer in progress' && g.hero.beginsLabel === 'Begins today at 11:57 AM' && g.hero.nextLabel === 'Next: Dhuhr · today 11:57 AM' && /^0\d:\d\d:\d\d$/.test(g.hero.countdown), g.hero);
+  check('sunrise+1m gap: hero shows the active Sunrise window (not Dhuhr) with gap note and next Dhuhr', g.hero.mode === 'other' && g.hero.gap === true && g.hero.name === 'Sunrise' && g.hero.label === 'Time remaining in Sunrise' && g.hero.gapText === 'No obligatory prayer right now' && g.hero.nextLabel === 'Next: Dhuhr · today 11:57 AM' && g.hero.countdown === '00:14:00' && Math.round(g.hero.progress) === 7 && g.hero.aria === 'Progress of the current Sunrise prayer window', g.hero);
   const gapVis = g.dom.visibleParagraphs.join(' | ');
-  check('sunrise→Dhuhr gap: hero DOM shows Dhuhr, Next prayer badge, gap and begins text (no Starts/Ends)', g.dom.heading === 'Dhuhr' && g.dom.badge === 'Next prayer' && g.dom.labelShown && g.dom.countdown === g.hero.countdown && gapVis.includes('Duha time — no obligatory prayer in progress') && gapVis.includes('Begins today at 11:57 AM') && gapVis.includes('Next: Dhuhr · today 11:57 AM') && !gapVis.includes('Starts') && !gapVis.includes('Ends'), { badge: g.dom.badge, gapVis });
+  check('sunrise+1m gap: hero DOM shows Sunrise, Now Sunrise / Next Dhuhr pills, Starts/Ends and gap + next line', g.dom.heading === 'Sunrise' && g.dom.nowPill === 'Now Sunrise' && g.dom.nextPill === 'Next Dhuhr 11:57 AM' && g.dom.countdown === '00:14:00' && g.dom.barNow === '7' && g.dom.aria === 'Progress of the current Sunrise prayer window' && g.dom.labelShown && g.dom.live && g.dom.live.key === 'sunrise' && g.dom.live.barNow === '7' && gapVis.includes('Starts 6:36 AM today') && gapVis.includes('Ends 6:51 AM (today · Sun fully risen)') && gapVis.includes('No obligatory prayer right now') && gapVis.includes('Next: Dhuhr · today 11:57 AM'), { now: g.dom.nowPill, next: g.dom.nextPill, gapVis });
+  const dg = hero.duhaGap;
+  check('Duha window: hero and live timetable card both show Duha / Ishraq as Now (not Dhuhr) with matching elapsed progress', dg.currentPrayer === null && dg.currentSalah === null && dg.hero.mode === 'other' && dg.hero.gap === true && dg.hero.name === 'Duha / Ishraq' && dg.hero.label === 'Time remaining in Duha / Ishraq' && dg.hero.gapText === 'No obligatory prayer right now' && dg.hero.nextLabel === 'Next: Dhuhr · today 11:57 AM' && /^03:2\d:\d\d$/.test(dg.hero.countdown) && dg.nextObligatory && dg.nextObligatory.key === 'dhuhr' && dg.dom.heading === 'Duha / Ishraq' && dg.dom.nowPill === 'Now Duha / Ishraq' && dg.dom.nextPill === 'Next Dhuhr 11:57 AM' && dg.dom.labelShown && dg.dom.live && dg.dom.live.key === 'duha' && dg.dom.live.barNow === dg.dom.barNow && dg.dom.barNow === String(Math.round(dg.hero.progressRaw)) && dg.dom.visibleParagraphs.join(' | ').includes('Starts 6:51 AM today') && dg.dom.visibleParagraphs.join(' | ').includes('Ends 11:57 AM (today · Dhuhr)') && dg.dom.visibleParagraphs.join(' | ').includes('Next: Dhuhr · today 11:57 AM'), { hero: dg.hero, now: dg.dom.nowPill, live: dg.dom.live, bar: dg.dom.barNow, gvis: dg.dom.visibleParagraphs });
   const dh = hero.dhuhr;
-  check('exact Dhuhr start: Dhuhr is current at 0% with Asr next', dh.currentSalah && dh.currentSalah.key === 'dhuhr' && Math.round(dh.currentSalah.progress) === 0 && dh.currentSalah.startTime === '11:57 AM' && dh.currentSalah.endTime === '2:56 PM' && dh.currentSalah.endName === 'Asr' && dh.nextObligatory && dh.nextObligatory.key === 'asr' && dh.nextObligatory.time === '2:56 PM' && dh.hero.mode === 'current' && dh.hero.name === 'Dhuhr' && dh.hero.nextLabel === 'Next: Asr · today 2:56 PM' && dh.dom.heading === 'Dhuhr' && dh.dom.badge === 'Current prayer' && dh.dom.barNow === '0' && dh.dom.countdown === dh.hero.countdown && dh.dom.labelShown, { cs: dh.currentSalah, next: dh.nextObligatory, hero: dh.hero, dom: dh.dom });
+  check('exact Dhuhr start: Dhuhr is current at 0% with Asr next', dh.currentSalah && dh.currentSalah.key === 'dhuhr' && Math.round(dh.currentSalah.progress) === 0 && dh.currentSalah.startTime === '11:57 AM' && dh.currentSalah.endTime === '2:56 PM' && dh.currentSalah.endName === 'Asr' && dh.nextObligatory && dh.nextObligatory.key === 'asr' && dh.nextObligatory.time === '2:56 PM' && dh.hero.mode === 'current' && dh.hero.name === 'Dhuhr' && dh.hero.nextLabel === 'Next: Asr · today 2:56 PM' && dh.dom.heading === 'Dhuhr' && dh.dom.nowPill === 'Now Dhuhr' && dh.dom.nextPill === 'Next Asr 2:56 PM' && dh.dom.barNow === '0' && dh.dom.countdown === dh.hero.countdown && dh.dom.labelShown, { cs: dh.currentSalah, next: dh.nextObligatory, hero: dh.hero, dom: dh.dom });
   const m = hero.maghrib;
   check('18:11 Maghrib: current Maghrib until Isha (68%, 26 min left), Isha next', m.currentSalah && m.currentSalah.key === 'maghrib' && m.currentSalah.startTime === '5:16 PM' && m.currentSalah.endTime === '6:37 PM' && m.currentSalah.endName === 'Isha' && Math.round(m.currentSalah.progress) === 68 && m.currentSalah.countdown === '00:26:00' && m.hero.name === 'Maghrib' && m.hero.countdown === '00:26:00' && m.nextObligatory && m.nextObligatory.key === 'isha' && m.nextObligatory.time === '6:37 PM' && m.hero.nextLabel === 'Next: Isha · today 6:37 PM' && m.dom.heading === 'Maghrib' && m.dom.barNow === '68' && m.dom.countdown === '00:26:00', { cs: m.currentSalah, hero: m.hero, dom: m.dom });
   const i = hero.isha;
@@ -699,7 +739,7 @@ function refTimes(loc, dateParts, meta, opts) {
       stored: JSON.parse(localStorage.getItem('salah.settings.v1') || 'null'),
       storedLoc: JSON.parse(localStorage.getItem('salah.location.v1') || 'null')
     };
-    d.tab = 'five'; await tick(120);
+    d.tab = 'today'; await tick(120);
     d.setLanguage('ur'); await tick(140);    out.ur = {
       lang: d.settings.lang, countryCode: d.settings.countryCode, method: d.settings.method,
       locName: d.location.name, locTz: d.location.timezone,
@@ -727,14 +767,14 @@ function refTimes(loc, dateParts, meta, opts) {
   check('selecting Bangladesh updates country/location/capital/default method only (keeps explicit English, LTR and persists)', bdC.lang === 'en' && bdC.countryCode === 'BD' && bdC.method === 'Karachi' && bdC.methodCustomized === false && bdC.loc.name === 'Dhaka' && bdC.loc.country === 'Bangladesh' && bdC.loc.timezone === 'Asia/Dhaka' && bdC.loc.source === 'country' && bdC.htmlLang === 'en' && bdC.htmlDir === 'ltr' && bdC.title === i18n.en.title && bdC.tabs.join('|') === i18n.en.tabs.join('|') && bdC.stored && bdC.stored.lang === 'en' && bdC.stored.countryCode === 'BD' && bdC.stored.method === 'Karachi' && bdC.stored.methodCustomized === false, bdC);
   const bd = i18n.bd;
   check('explicit Bengali language selection keeps Bangladesh/Dhaka/Asia/Dhaka/Karachi and persists language', bd.lang === 'bn' && bd.countryCode === 'BD' && bd.method === 'Karachi' && bd.methodCustomized === false && bd.loc.name === 'Dhaka' && bd.loc.country === 'Bangladesh' && bd.loc.timezone === 'Asia/Dhaka' && bd.loc.source === 'country' && bd.stored && bd.stored.lang === 'bn' && bd.stored.countryCode === 'BD' && bd.stored.method === 'Karachi' && bd.stored.methodCustomized === false && bd.storedLoc && bd.storedLoc.name === 'Dhaka' && bd.storedLoc.source === 'country', bd);
-  check('Bengali UI: html lang/title/tabs/headings localized; method name stays English, note localized', bd.htmlLang === 'bn' && bd.htmlDir === 'ltr' && bd.computedDir === 'ltr' && bd.title === 'সালাহ টাইমস — নামাজের সময়, কিবলা এবং প্রতিটি গণনা পদ্ধতি' && bd.brandTagline === 'নামাজ ও কিবলা' && bd.tabs.join('|') === 'অন্যান্য|5 নামাজ|30 দিন' && bd.qibla === 'কিবলার দিক' && bd.sun === 'সূর্য ও দিনের আলো' && bd.prayer === 'নামাজের সময়' && bd.methodLabel === i18n.en.methodLabel && bd.methodRegion === i18n.en.methodRegion && bd.methodNote !== i18n.en.methodNote && /[\u0980-\u09FF]/.test(bd.methodNote) && bd.heroName === bd.domHeroName && /[\u0980-\u09FF]/.test(bd.domHeroName), { title: bd.title, tabs: bd.tabs, methodLabel: bd.methodLabel, note: bd.methodNote });
-  check('Bengali Other times, references, hero/next labels and 30-day rows are localized', bd.extras.length === 4 && bd.extras.every(x => /[\u0980-\u09FF]/.test(x)) && Object.keys(bd.otherByKey).join(',') === 'imsak,sunrise,duha,night,witr,tahajjud' && Object.values(bd.otherByKey).every(x => /[\u0980-\u09FF]/.test(x.name) && x.start && x.end && x.start !== '—' && x.end !== '—' && /[\u0980-\u09FF]/.test(x.startRef) && /[\u0980-\u09FF]/.test(x.endRef)) && bd.today && /[\u0980-\u09FF]/.test(bd.today.day) && /[\u0980-\u09FF]/.test(bd.today.weekday) && (/ – /.test(bd.today.ranges.fajr) && / – /.test(bd.today.ranges.isha)), { other: bd.otherByKey, today: bd.today });
+  check('Bengali UI: html lang/title/tabs/headings localized; method name stays English, note localized', bd.htmlLang === 'bn' && bd.htmlDir === 'ltr' && bd.computedDir === 'ltr' && bd.title === 'সালাহ টাইমস — নামাজের সময়, কিবলা এবং প্রতিটি গণনা পদ্ধতি' && bd.brandTagline === 'নামাজ ও কিবলা' && bd.tabs.join('|') === 'আজ|30 দিন' && bd.qibla === 'কিবলার দিক' && bd.sun === 'সূর্য ও দিনের আলো' && bd.prayer === 'নামাজের সময়' && bd.methodLabel === i18n.en.methodLabel && bd.methodRegion === i18n.en.methodRegion && bd.methodNote !== i18n.en.methodNote && /[\u0980-\u09FF]/.test(bd.methodNote) && bd.heroName === bd.domHeroName && /[\u0980-\u09FF]/.test(bd.domHeroName), { title: bd.title, tabs: bd.tabs, methodLabel: bd.methodLabel, note: bd.methodNote });
+  check('Bengali Other times, references, hero/next labels and 30-day rows are localized', bd.extras.length === 4 && bd.extras.every(x => /[\u0980-\u09FF]/.test(x)) && Object.keys(bd.otherByKey).join(',') === 'imsak,sunrise,duha,awwabin,night,witr,tahajjud' && Object.values(bd.otherByKey).every(x => /[\u0980-\u09FF]/.test(x.name) && x.start && x.end && x.start !== '—' && x.end !== '—' && /[\u0980-\u09FF]/.test(x.startRef) && /[\u0980-\u09FF]/.test(x.endRef)) && bd.today && /[\u0980-\u09FF]/.test(bd.today.day) && /[\u0980-\u09FF]/.test(bd.today.weekday) && (/ – /.test(bd.today.ranges.fajr) && / – /.test(bd.today.ranges.isha)), { other: bd.otherByKey, today: bd.today });
   check('Bengali Intl dates/clock use Latin digits and localize Gregorian/Hijri dates', bd.gregorian !== i18n.en.gregorian && bd.hijri !== i18n.en.hijri && /[\u0980-\u09FF]/.test(bd.gregorian) && /[\u0980-\u09FF]/.test(bd.hijri) && [bd.clock, bd.gregorian, bd.hijri].every(s => /[0-9]/.test(s) && !/[\u09E6-\u09EF]/.test(s)), { clock: bd.clock, greg: bd.gregorian, hijri: bd.hijri });
   const saC = i18n.saCountryOnly;
   check('selecting Saudi Arabia updates country/location/capital/UmmAlQura only (explicit Bengali and LTR stay)', saC.lang === 'bn' && saC.countryCode === 'SA' && saC.method === 'UmmAlQura' && saC.methodCustomized === false && saC.loc.name === 'Riyadh' && saC.loc.country === 'Saudi Arabia' && saC.loc.timezone === 'Asia/Riyadh' && saC.loc.source === 'country' && saC.htmlLang === 'bn' && saC.htmlDir === 'ltr' && saC.title === bd.title && saC.tabs.join('|') === bd.tabs.join('|') && saC.stored && saC.stored.lang === 'bn' && saC.stored.countryCode === 'SA' && saC.stored.method === 'UmmAlQura', saC);
   const sa = i18n.sa;
   check('explicit Arabic language selection applies ar/RTL with Saudi Arabia/Riyadh/UmmAlQura and persists', sa.lang === 'ar' && sa.countryCode === 'SA' && sa.method === 'UmmAlQura' && sa.methodCustomized === false && sa.loc.name === 'Riyadh' && sa.loc.country === 'Saudi Arabia' && sa.loc.timezone === 'Asia/Riyadh' && sa.loc.source === 'country' && sa.htmlLang === 'ar' && sa.htmlDir === 'rtl' && sa.computedDir === 'rtl' && sa.bodyDir === 'rtl' && /[\u0600-\u06FF]/.test(sa.title) && /[\u0600-\u06FF]/.test(sa.brandTagline) && sa.stored.lang === 'ar' && sa.stored.countryCode === 'SA' && sa.stored.method === 'UmmAlQura' && sa.storedLoc.name === 'Riyadh' && sa.storedLoc.source === 'country', { lang: sa.lang, loc: sa.loc, dir: sa.htmlDir, stored: sa.stored });
-  check('Arabic UI localizes tabs/headings/note, keeps method name English and uses ASCII digits', sa.tabs.length === 3 && sa.tabs.every(t => /[\u0600-\u06FF]/.test(t)) && sa.tabs.join('|') !== i18n.en.tabs.join('|') && sa.qibla !== i18n.en.qibla && /[\u0600-\u06FF]/.test(sa.qibla) && sa.methodLabel === 'Umm al-Qura, Makkah' && sa.methodRegion === 'Saudi Arabia' && /[\u0600-\u06FF]/.test(sa.methodNote) && sa.gregorian !== i18n.en.gregorian && sa.hijri !== i18n.en.hijri && [sa.clock, sa.gregorian, sa.hijri, sa.timeSample].every(s => /[0-9]/.test(s) && !/[\u0660-\u0669\u06F0-\u06F9]/.test(s)), { tabs: sa.tabs, qibla: sa.qibla, method: [sa.methodLabel, sa.methodRegion], clock: sa.clock, sample: sa.timeSample });
+  check('Arabic UI localizes tabs/headings/note, keeps method name English and uses ASCII digits', sa.tabs.length === 2 && sa.tabs.every(t => /[\u0600-\u06FF]/.test(t)) && sa.tabs.join('|') !== i18n.en.tabs.join('|') && sa.qibla !== i18n.en.qibla && /[\u0600-\u06FF]/.test(sa.qibla) && sa.methodLabel === 'Umm al-Qura, Makkah' && sa.methodRegion === 'Saudi Arabia' && /[\u0600-\u06FF]/.test(sa.methodNote) && sa.gregorian !== i18n.en.gregorian && sa.hijri !== i18n.en.hijri && [sa.clock, sa.gregorian, sa.hijri, sa.timeSample].every(s => /[0-9]/.test(s) && !/[\u0660-\u0669\u06F0-\u06F9]/.test(s)), { tabs: sa.tabs, qibla: sa.qibla, method: [sa.methodLabel, sa.methodRegion], clock: sa.clock, sample: sa.timeSample });
   check('RTL mirrors select chevron', sa.selectDir === 'rtl' && sa.selectBgPos !== bd.selectBgPos, { ltrBg: bd.selectBgPos, rtlBg: sa.selectBgPos });
   const ur = i18n.ur;
   check('switching only language to Urdu keeps country/location/method and stays RTL', ur.lang === 'ur' && ur.countryCode === 'SA' && ur.method === 'UmmAlQura' && ur.locName === 'Riyadh' && ur.locTz === 'Asia/Riyadh' && ur.htmlLang === 'ur' && ur.htmlDir === 'rtl' && /[\u0600-\u06FF]/.test(ur.title) && ur.title !== sa.title && ur.brandTagline !== sa.brandTagline && ur.stored.lang === 'ur' && ur.stored.countryCode === 'SA' && ur.stored.method === 'UmmAlQura', ur);

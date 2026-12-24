@@ -109,36 +109,55 @@ The hero view model is computed in `index.html` (search for `get currentSalah`, 
 | --- | --- | --- |
 | Yesterday Isha → today Fajr (pre-dawn) | Isha, starts **yesterday**, ends **today** at Fajr | today's Fajr |
 | Fajr → Sunrise | Fajr | today's Dhuhr |
-| Sunrise → Dhuhr | **none** (gap/waiting state for Dhuhr) | today's Dhuhr |
+| Sunrise → Dhuhr | **none** (`currentPrayer`/`currentSalah` null; hero shows active Other: Sunrise, then Duha/Ishraq) | today's Dhuhr |
 | Dhuhr → Asr | Dhuhr | Asr |
 | Asr → Maghrib | Asr | Maghrib |
 | Maghrib → Isha | Maghrib | Isha |
 | Isha → tomorrow Fajr | Isha, starts today, ends **tomorrow** at Fajr | tomorrow's Fajr |
 
 - `nextObligatory` skips the `sunrise` event and crosses into tomorrow's Fajr when needed.
-- Gap state: `hero.mode === 'waiting'`, `hero.gap === true`, `hero.name === 'Dhuhr'`,
-  `hero.label === t('timeUntilPrayer')`, `hero.gapText === t('heroGap')`,
-  `hero.beginsLabel === t('heroBegins')`, `hero.aria === t('heroWaitingProgressAria')`; the badge
-  reads "Next prayer", and `currentPrayer`/`currentSalah` are `null`.
-- Active state: `hero.mode === 'current'`, localized badge "Current prayer", `hero.nextLabel` =
-  `t('heroNext', { name, day, time })`, `hero.aria === t('heroProgressAria', { name })`, start/end
-  labels use `t('heroStarted'/'heroEnds'/'dayYesterday'/'dayToday'/'dayTomorrow')`, and DOM
-  attributes (`role=progressbar`, `aria-valuenow`, `aria-label`) update via Alpine.
+- Gap (Sunrise → Dhuhr): `currentOther` selects the active `otherTimes` item (`Sunrise` until Duha
+  starts, then `Duha / Ishraq`); `currentPrayer`/`currentSalah` stay `null`. The hero mirrors the
+  live timetable row: `hero.mode === 'other'`, `hero.gap === true`, `hero.current` = the enriched
+  Other window, `hero.name` = that item (never Dhuhr), `hero.label === t('timeRemainingIn', { name })`,
+  `hero.gapText === t('noPrayerNow')`, `hero.nextLabel === t('heroNext', { name: next.name, ... })`
+  (Dhuhr), `hero.aria === t('heroProgressAria', { name })`; progress and countdown run over the
+  active Other window and equal the live row's progress. The top Now pill reads `Now <Other>`,
+  the Next pill `Next Dhuhr <time>`, Starts/Ends plus the gap+next line are visible, and the Next
+  panel shows Dhuhr. Fallback `mode:'waiting'` (no active Other) keeps
+  `hero.label === t('timeUntilPrayer')`, `hero.aria === t('heroWaitingProgressAria')`, `noPrayerNow`
+  and no Starts/Ends.
+- Active state: `hero.mode === 'current'`, top Now pill shows `Now <name>`, Next pill shows
+  `Next <next> <time>`, `hero.nextLabel === t('heroNext', { name, day, time })`,
+  `hero.aria === t('heroProgressAria', { name })`, start/end labels use
+  `t('heroStarted'/'heroEnds'/'dayYesterday'/'dayToday'/'dayTomorrow')`, and DOM attributes
+  (`role=progressbar`, `aria-valuenow`, `aria-label`) update via Alpine.
 - Preserve legacy getters (`currentPrayer`, `nextPrayer`, `previousPrayer`, `progress`,
   `countdown`, `heroProgress`, `heroCountdown`, `prayerCards`, `fivePrayers`, `otherTimes`,
   `extras`) and keep `heroProgress === hero.progress`, `heroCountdown === hero.countdown`.
-- The hero layout starts with a Now / Next salah summary and `#hero-times-strip` (`.hero-strip`) at
-  the top, then the current-prayer heading/content; the `Other | 5 Prayers | 30 days` tablist
-  (`role="tablist"`) sits **below `.hero` in the prayer-times section**; default `tab: 'other'`.
-  `#hero-times-strip` renders `heroGlance`: one combined row of `.today-chip` cells
-  in chronological order — Imsak, Fajr, Sunrise, Duha / Ishraq, Dhuhr, Asr, Maghrib, Isha, Night &
-  Islamic midnight, Witr, Tarawih (Ramadan only), Tahajjud / Qiyam. Other items use
-  `o.isNow`/`o.isNext`; prayer items use `p.isCurrent` and `hero.next.key === p.key` with
+- The hero layout starts with a Now / Next salah summary (`.hero-pill-now`/`.hero-pill-next`) and
+  `#hero-times-strip` (`.hero-strip`) at the top, then the current-prayer heading/content; the
+  `Today | 30 days` tablist (`role="tablist"`) sits **below `.hero` in the prayer-times section**;
+  default `tab: 'today'`. `#hero-times-strip` renders `heroGlance`: one combined row of
+  `.today-chip` cells in chronological order — Imsak, Fajr, Sunrise, Duha / Ishraq, Dhuhr, Asr,
+  Maghrib, Awwabin, Isha, Night & Islamic midnight, Witr, Tarawih (Ramadan only), Tahajjud / Qiyam. Other
+  items use `o.isNow`/`o.isNext`; prayer items use `p.isCurrent` and `hero.next.key === p.key` with
   `!p.passed && !p.isCurrent`. Current/next chips carry `is-current`/`is-next` plus an explicit
   `.chip-badge` (`badge-now`/`badge-next`, text `t('badgeNow')`/`t('badgeNext')`) rendered via a
-  nested `x-if` so inactive chips have no badge element. Keep the panel ids (`panel-other`,
-  `panel-five`, `panel-30days`) and test/audit expectations in sync if reordering. The hero has no
-  background moon/stars.
+  nested `x-if` so inactive chips have no badge element.
+- The Today panel renders `todayTimetable` as a semantic `<table class="timetable-table">` (thead
+  `Islamic Period | Prayer | Starts | Ends`; `tbody.timetable-item` rows with optional
+  `tr.timetable-note-row`, `.timetable-notes` for `fiveNote` + `otherNote`). Each row carries
+  `data-period` and a period cell (`.period-icon`/`.period-label` from `PERIOD_META`/`PERIOD_BY_KEY`),
+  prayer name/Arabic, `.window-time` + `.window-sub` in Starts/Ends, and optional Now/Next badges.
+  Awwabin is in `otherTimes` (Maghrib→Isha) and in `TODAY_ORDER` after `maghrib`; because it
+  overlaps Maghrib, `currentSalah` stays Maghrib and only the row whose key is `liveKey` is
+  `is-live`/`is-current` (Other rows are never `is-next`). The running obligatory salah — or the
+  active Other window during a gap — is `is-live` with `currentSheenRow` + `currentPulseRow`
+  animations and a visible `.timetable-progress` bar whose width follows elapsed-window
+  percentage; the next obligatory prayer row is `is-next` with `nextSheenRow` + `nextPulseRow`
+  (gold) and both get visible Now/Next badges. Keep panel ids (`panel-today`, `panel-30days`) and
+  test/audit expectations in sync if reordering. The hero has no background moon/stars.
 - **Theme**: default dark; `settings.theme` (`'dark'`/`'light'`) is sanitized/persisted, applied by
   `applyTheme()` (`html.light` class + `#theme-color-meta`), pre-applied by a head script, and
   toggled from the header button (`themeToggle` key). Add light overrides inside the `html.light`
@@ -152,8 +171,8 @@ The hero view model is computed in `index.html` (search for `get currentSalah`, 
 - When testing time-dependent UI in Chrome/CDP: call `d.stopClock(); d.now = new Date(...);
   d.recalculate();` and then **wait ~60–75 ms** before reading the DOM — Alpine renders the reactive
   bindings asynchronously. `salah-test-a.js` section 7 and `salah-i18n-probe.js` have full matrices
-  (00:30 pre-Fajr, Fajr, sunrise+60s gap, exact Dhuhr, 18:11 Maghrib, 23:00 Isha, 05:00 post-midnight
-  at 98%). Restore `d.startClock()` after manual-clock tests.
+  (00:30 pre-Fajr, Fajr, sunrise+60s Sunrise gap, sunrise+2h Duha gap, exact Dhuhr, 18:11 Maghrib,
+  23:00 Isha, 05:00 post-midnight at 98%). Restore `d.startClock()` after manual-clock tests.
 
 ## 6. Change onboarding or stored settings/location
 
@@ -225,21 +244,26 @@ The hero view model is computed in `index.html` (search for `get currentSalah`, 
 
 ## 8. Layout / RTL checks
 
-- `SCRIPTS/audit/salah-mobile-audit2.js` exercises 16 viewport widths (300–1440 px) across the three
-  tabs, hero tablist/combined strip, sections, drawer, modals and compass label/tick geometry at six
-  headings; it rewrites PNGs in `SCRIPTS/output/screenshots/audit/` (restore tracked baselines unless
-  updating them). `lib/paths.js` auto-removes the ephemeral `SCRIPTS/.profiles/` folder on exit.
+- `SCRIPTS/audit/salah-mobile-audit2.js` exercises 16 viewport widths (300–1440 px) across the two
+  tabs (Today + 30 days), hero tablist/combined strip, sections, drawer, modals and compass
+  label/tick geometry at six headings; it rewrites PNGs in `SCRIPTS/output/screenshots/audit/`
+  (restore tracked baselines unless updating them). `lib/paths.js` auto-removes the ephemeral
+  `SCRIPTS/.profiles/` folder on exit.
 - RTL checks live in `salah-test-a.js` section 8 (desktop metrics + 390 px mobile drawer/select/sticky
   date column), `salah-i18n-probe.js` (visual screenshots `ar-desktop.png`, `ar-mobile.png` under
   `SCRIPTS/output/screenshots/i18n/`, which is not tracked — delete or ignore after review), and the
   probe's `COMPASS_RTL` geometry block (labels upright/inside/non-overlapping at 5 headings).
 - The audit's hero check asserts the tablist is below the hero in the prayer-times section (order
-  Other → 5 Prayers → 30 days), the combined `.hero-strip` (`#hero-times-strip`) is at the top of
-  the hero with no background moon decoration, there is exactly one `.hero-strip`
+  Today → 30 days), Now/Next pills precede the combined `.hero-strip` (`#hero-times-strip`) at the
+  top of the hero with no background moon decoration, there is exactly one `.hero-strip`
   with no old separate strips, it fits horizontally at every width, matches the chronological
   `heroGlance` names, carries the expected `is-current`/`is-next` highlights and **Now**/**Next**
-  badge text, and keeps chip heights compact; keep these expectations updated if the hero layout
-  changes.
+  badge text, and keeps chip heights compact. The Today audit checks the semantic 4-column table
+  (fixed layout, period icon/label every row, Awwabin row, single-line Starts/Ends times with
+  references, Other notes, no overflow, footnote rows), exactly one live row animating
+  (`currentPulseRow` + `currentSheenRow`) with a visible progress bar matching the current window,
+  and the next obligatory salah row animating (`nextPulseRow` + `nextSheenRow`). Keep
+  these expectations updated if the hero/timetable layout changes.
 - When adding a UI element on RTL, prefer logical utilities (`ms-`/`me-`/`start-`/`end-`,
   `text-start`) or add an `html[dir="rtl"]` override; test that `document.documentElement.dir`
   becomes `rtl` for `ar/ur/fa/ps` and returns to `ltr` for other languages, and that the page has
