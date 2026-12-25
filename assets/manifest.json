@@ -1,8 +1,8 @@
 {
   "project": "prayer-time",
-  "generatedAt": "2026-12-24T04:40:09.209Z",
+  "generatedAt": "2026-12-25T03:55:44.271Z",
   "note": "Static assets vendored locally for index.html. Runtime API endpoints are live services and are not vendored.",
-  "totalBytes": 2552963,
+  "totalBytes": 2566745,
   "files": [
     {
       "path": "css/fonts.css",
@@ -228,8 +228,8 @@
     },
     {
       "path": "js/i18n.js",
-      "bytes": 541895,
-      "sha256": "dae54931f0e1e8039b60fe1f69006fcbc5e6fd076a89bb7a2ec08a60daf7af73",
+      "bytes": 555677,
+      "sha256": "18da8ad45c89baa8610baa07bc0e59a2bce57b5f00c8d42077a00e7883190ea7",
       "source": "generated from SCRIPTS/src/i18n/*.json by SCRIPTS/tools/build-i18n.js"
     },
     {

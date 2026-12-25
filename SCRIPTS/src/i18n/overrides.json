@@ -106,7 +106,17 @@
     "periodNightStart": "রাত (দিন শুরু)",
     "periodNight": "রাত",
     "periodDawn": "রাত / ভোর",
-    "periodDay": "দিন"
+    "periodDay": "দিন",
+    "textSize": "লেখার আকার",
+    "textSizeSmall": "ছোট",
+    "textSizeNormal": "সাধারণ",
+    "textSizeLarge": "বড়",
+    "textSizeXLarge": "অতিরিক্ত বড়",
+    "qibla": "কিবলা",
+    "qiblaDesc": "আপনার অবস্থান থেকে মক্কার কাবার দিকে সবচেয়ে কাছের দিক, প্রকৃত উত্তর থেকে ঘড়ির কাঁটার দিকে ডিগ্রিতে মাপা।",
+    "fromNorth": "প্রকৃত উত্তর থেকে ঘড়ির কাঁটার দিকে",
+    "yourLocation": "আপনার অবস্থান",
+    "timezone": "সময় অঞ্চল"
   },
   "ar": {
     "prayer_awwabin": "الأوابين",
@@ -117,6 +127,16 @@
     "periodNightStart": "الليل (بداية اليوم)",
     "periodNight": "الليل",
     "periodDawn": "الليل / الفجر",
-    "periodDay": "النهار"
+    "periodDay": "النهار",
+    "textSize": "حجم النص",
+    "textSizeSmall": "صغير",
+    "textSizeNormal": "عادي",
+    "textSizeLarge": "كبير",
+    "textSizeXLarge": "كبير جدًا",
+    "qibla": "القبلة",
+    "qiblaDesc": "أقصر اتجاه من موقعك إلى الكعبة في مكة، مقيسًا بالدرجات باتجاه عقارب الساعة من الشمال الحقيقي.",
+    "fromNorth": "باتجاه عقارب الساعة من الشمال الحقيقي",
+    "yourLocation": "موقعك",
+    "timezone": "المنطقة الزمنية"
   }
 }

@@ -284,5 +284,15 @@
   "m_Portugal_note": "Kongamano la Comunidade Islâmica de Lisboa: 18° Fajr, Dhuhr +5 dakika, Maghrib +3 dakika, na Isha dakika 77 baada ya Maghrib.",
   "m_Custom_label": "Pembe maalum",
   "m_Custom_region": "Popote",
-  "m_Custom_note": "Weka pembe zako za jioni za Fajr na Isha. Macheo, Dhuhr, Asr na Maghrib hufuata unajimu wa kawaida."
+  "m_Custom_note": "Weka pembe zako za jioni za Fajr na Isha. Macheo, Dhuhr, Asr na Maghrib hufuata unajimu wa kawaida.",
+  "textSize": "Ukubwa wa maandishi",
+  "textSizeSmall": "Ndogo",
+  "textSizeNormal": "Kawaida",
+  "textSizeLarge": "Kubwa",
+  "textSizeXLarge": "Kubwa zaidi",
+  "qibla": "Kibla",
+  "qiblaDesc": "Mwelekeo mfupi zaidi kutoka eneo lako hadi Kaaba huko Makka, unaopimwa kwa digrii kisaa kutoka kaskazini halisi.",
+  "fromNorth": "mwendo wa saa kutoka kaskazini mwa kweli",
+  "yourLocation": "Eneo lako",
+  "timezone": "Saa za eneo"
 }

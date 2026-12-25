@@ -284,5 +284,15 @@
   "m_Portugal_note": "Konventa e Comunidade Islâmica de Lisboa: 18° Sabah, Dhuhr +5 min, Akshami +3 min dhe Jaci 77 minuta pas Akshamit.",
   "m_Custom_label": "Kënde të personalizuara",
   "m_Custom_region": "Kudo",
-  "m_Custom_note": "Futni këndet tuaja të muzgut të sabahut dhe të jacisë. Lindja e diellit, Dhuhr, Asr dhe Maghrib ndjekin astronominë standarde."
+  "m_Custom_note": "Futni këndet tuaja të muzgut të sabahut dhe të jacisë. Lindja e diellit, Dhuhr, Asr dhe Maghrib ndjekin astronominë standarde.",
+  "textSize": "Madhësia e tekstit",
+  "textSizeSmall": "I vogël",
+  "textSizeNormal": "Normale",
+  "textSizeLarge": "I madh",
+  "textSizeXLarge": "Tepër i madh",
+  "qibla": "Kibla",
+  "qiblaDesc": "Drejtimi më i shkurtër nga vendndodhja juaj në Qabe në Mekke, i matur në gradë në drejtim të akrepave të orës nga veriu i vërtetë.",
+  "fromNorth": "në drejtim të akrepave të orës nga veriu i vërtetë",
+  "yourLocation": "Vendndodhja juaj",
+  "timezone": "Zona kohore"
 }

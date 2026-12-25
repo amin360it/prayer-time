@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islâmica de Lisboa convention: 18° Fajr, Dhuhr +5 min, Maghrib +3 min, and Isha 77 minutes after Maghrib.",
   "m_Custom_label": "Custom angles",
   "m_Custom_region": "Anywhere",
-  "m_Custom_note": "Enter your own Fajr and Isha twilight angles. Sunrise, Dhuhr, Asr and Maghrib follow standard astronomy."
+  "m_Custom_note": "Enter your own Fajr and Isha twilight angles. Sunrise, Dhuhr, Asr and Maghrib follow standard astronomy.",
+  "textSize": "Text size",
+  "textSizeSmall": "Small",
+  "textSizeNormal": "Normal",
+  "textSizeLarge": "Large",
+  "textSizeXLarge": "Extra large",
+  "qibla": "Qibla",
+  "qiblaDesc": "The shortest direction from your location to the Kaaba in Makkah, measured in degrees clockwise from true north.",
+  "fromNorth": "clockwise from true north",
+  "yourLocation": "Your location",
+  "timezone": "Time zone"
 }

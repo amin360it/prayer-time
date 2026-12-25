@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islamica de Lisboa kongresi: 18° Sabah, Öğle Yemeği +5 dakika, Akşam +3 dakika ve Akşam yemeğinden 77 dakika sonra Yatsı.",
   "m_Custom_label": "Özel açılar",
   "m_Custom_region": "Herhangi bir yer",
-  "m_Custom_note": "Kendi Sabah ve Yatsı alacakaranlık açılarınızı girin. Gündoğumu, Öğle Yemeği, İkindi ve Akşam, standart astronomiyi takip eder."
+  "m_Custom_note": "Kendi Sabah ve Yatsı alacakaranlık açılarınızı girin. Gündoğumu, Öğle Yemeği, İkindi ve Akşam, standart astronomiyi takip eder.",
+  "textSize": "Metin boyutu",
+  "textSizeSmall": "Küçük",
+  "textSizeNormal": "Normal",
+  "textSizeLarge": "Büyük",
+  "textSizeXLarge": "Ekstra büyük",
+  "qibla": "Kıble",
+  "qiblaDesc": "Bulunduğunuz yerden Mekke'deki Kabe'ye olan en kısa yön, gerçek kuzeyden saat yönünde derece cinsinden ölçülür.",
+  "fromNorth": "gerçek kuzeyden saat yönünde",
+  "yourLocation": "Konumunuz",
+  "timezone": "Saat dilimi"
 }

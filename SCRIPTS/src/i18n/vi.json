@@ -284,5 +284,15 @@
   "m_Portugal_note": "Hội nghị Comunidade Islâmica de Lisboa: 18° Fajr, Dhuhr +5 phút, Maghrib +3 phút và Isha 77 phút sau Maghrib.",
   "m_Custom_label": "Góc tùy chỉnh",
   "m_Custom_region": "mọi nơi",
-  "m_Custom_note": "Nhập góc hoàng hôn Fajr và Isha của riêng bạn. Sunrise, Dhuhr, Asr và Maghrib tuân theo tiêu chuẩn thiên văn học."
+  "m_Custom_note": "Nhập góc hoàng hôn Fajr và Isha của riêng bạn. Sunrise, Dhuhr, Asr và Maghrib tuân theo tiêu chuẩn thiên văn học.",
+  "textSize": "Kích thước văn bản",
+  "textSizeSmall": "Bé nhỏ",
+  "textSizeNormal": "Bình thường",
+  "textSizeLarge": "Lớn",
+  "textSizeXLarge": "Cực lớn",
+  "qibla": "Qibla",
+  "qiblaDesc": "Hướng ngắn nhất từ ​​vị trí của bạn đến Kaaba ở Makkah, được đo bằng độ theo chiều kim đồng hồ từ hướng bắc thực.",
+  "fromNorth": "theo chiều kim đồng hồ từ hướng bắc thực",
+  "yourLocation": "Vị trí của bạn",
+  "timezone": "Múi giờ"
 }

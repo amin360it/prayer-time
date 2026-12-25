@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islâmica de Lisboa 大会: ファジル 18 度、ドゥフル +5 分、マグリブ +3 分、マグリブの 77 分後にイシャ。",
   "m_Custom_label": "カスタム角度",
   "m_Custom_region": "どこでも",
-  "m_Custom_note": "独自のファジルとイシャの夕暮れの角度を入力します。日の出、ドゥフル、アスル、マグリブは標準的な天文学に従います。"
+  "m_Custom_note": "独自のファジルとイシャの夕暮れの角度を入力します。日の出、ドゥフル、アスル、マグリブは標準的な天文学に従います。",
+  "textSize": "文字サイズ",
+  "textSizeSmall": "小さい",
+  "textSizeNormal": "普通",
+  "textSizeLarge": "大きい",
+  "textSizeXLarge": "特大",
+  "qibla": "キブラ",
+  "qiblaDesc": "現在地からメッカのカーバ神殿までの最短方向。真北から時計回りに度単位で測定されます。",
+  "fromNorth": "真北から時計回りに",
+  "yourLocation": "あなたの所在地",
+  "timezone": "タイムゾーン"
 }

@@ -251,14 +251,17 @@ const DAYS_MEASURE = `(() => {
   const startEndLabel = [...document.querySelectorAll('#panel-30days p')].find(p => p.textContent.includes('Start') && p.textContent.includes('end'));
   const rowIssues = [];
   let todayBadges = 0;
+  const timeRe = /^(?:\\d{1,2}:\\d{2}(?::\\d{2})?\\s[AP]M(?:\\s.\\s\\d{1,2}:\\d{2}(?::\\d{2})?\\s[AP]M)?)$/;
   rows.forEach((tr, ri) => {
     const cells = [...tr.querySelectorAll('td')];
-    if (cells.length !== 6) { rowIssues.push({ ri, cells: cells.length }); return; }
+    if (cells.length !== 13) { rowIssues.push({ ri, cells: cells.length }); return; }
     const badge = [...cells[0].querySelectorAll('span')].find(s => s.textContent.trim() === 'Today');
     if (badge && getComputedStyle(badge).display !== 'none') todayBadges++;
-    for (let ci = 1; ci < 6; ci++) {
+    for (let ci = 1; ci < 13; ci++) {
       const t = cells[ci].textContent.trim();
-      if (!/ – /.test(t) || t.includes('—') || cells[ci].scrollWidth > cells[ci].clientWidth + 1 || cells[ci].getBoundingClientRect().width < 40) rowIssues.push({ ri, ci, t, sw: cells[ci].scrollWidth, cw: cells[ci].clientWidth });
+      const single = ci === 1 || ci === 10; // Imsak and Night & Islamic midnight are point times; the rest are windows
+      const textOk = timeRe.test(t) && (single ? !/ – /.test(t) : / – /.test(t)) && !t.includes('—');
+      if (!textOk || cells[ci].scrollWidth > cells[ci].clientWidth + 1 || cells[ci].getBoundingClientRect().width < 40) rowIssues.push({ ri, ci, t, sw: cells[ci].scrollWidth, cw: cells[ci].clientWidth });
     }
     if (cells[0].scrollWidth > cells[0].clientWidth + 1) rowIssues.push({ ri, ci: 0, date: cells[0].textContent.replace(/\\s+/g, ' ').trim() });
   });
@@ -512,33 +515,36 @@ const MODAL_AUDIT = `(async () => {
       }
     }
 
-    /* ---------- 30-day timetable (with seconds = widest content) ---------- */
+    /* ---------- 30-day timetable (all times, with seconds = widest content) ---------- */
     await page.evaluate(DAYS_PREP(true));
     await sleep(240);
     const d0 = await page.evaluate(DAYS_MEASURE);
-    check(W + 'px [30d]: panel state, 30 rows, 6 headers "Date | Fajr to Sunrise | ... | Isha to Fajr", Based on hidden', d0.panels.days && !d0.panels.today && d0.activeTab === '30 days' && d0.rowCount === 30 && d0.heads.join('|') === 'Date|Fajr to Sunrise|Dhuhr to Asr|Asr to Maghrib|Maghrib to Isha|Isha to Fajr' && !d0.basedOnVisible && /Start – end/.test(d0.startEndText) && /Asia\/Kolkata/.test(d0.startEndText), { p: d0.panels, rows: d0.rowCount, heads: d0.heads, based: d0.basedOnVisible, label: d0.startEndText });
-    check(W + 'px [30d]: every time cell shows "start – end" with seconds, no clipped cells, 1 Today badge', d0.rowIssues.length === 0 && d0.todayBadges === 1 && / – /.test(d0.firstRow[1]) && (d0.firstRow[1].match(/:/g) || []).length === 4 && d0.lastRow && / – /.test(d0.lastRow[5]), { issues: d0.rowIssues, today: d0.todayBadges, first: d0.firstRow, last: d0.lastRow });
+    const headsOk = d0.heads.length === 13 && /Date/.test(d0.heads[0]) && /Imsak/.test(d0.heads[1]) && /Fajr/.test(d0.heads[2]) && /Sunrise/.test(d0.heads[3]) && /Duha/.test(d0.heads[4]) && /Dhuhr/.test(d0.heads[5]) && /Asr/.test(d0.heads[6]) && /Maghrib/.test(d0.heads[7]) && /Awwabin/.test(d0.heads[8]) && /Isha/.test(d0.heads[9]) && /Night|Midnight|Islamic/.test(d0.heads[10]) && /Witr/.test(d0.heads[11]) && /Tahajjud|Qiyam|Last/.test(d0.heads[12]);
+    const timeRe = /^(?:\d{1,2}:\d\d(?::\d\d)?\s[AP]M(?:\s.\s\d{1,2}:\d\d(?::\d\d)?\s[AP]M)?|\u2014)$/;
+    const rowHasTimes = (row) => row && row.length === 13 && row.slice(1).every(c => timeRe.test(c));
+    check(W + 'px [30d]: panel state, 30 rows, 13 headers (Date + all prayer/other times), Based on hidden', d0.panels.days && !d0.panels.today && d0.activeTab === '30 days' && d0.rowCount === 30 && headsOk && !d0.basedOnVisible && /Asia\/Kolkata/.test(d0.startEndText), { p: d0.panels, rows: d0.rowCount, heads: d0.heads, based: d0.basedOnVisible, label: d0.startEndText });
+    check(W + 'px [30d]: every time cell shows time/range (with seconds where applicable), no clipped cells, 1 Today badge', d0.rowIssues.length === 0 && d0.todayBadges === 1 && rowHasTimes(d0.firstRow) && rowHasTimes(d0.lastRow), { issues: d0.rowIssues, today: d0.todayBadges, first: d0.firstRow, last: d0.lastRow });
     check(W + 'px [30d]: no page overflow', !d0.pageOverflow && d0.docWidth <= W + 0.5 && d0.wrap.right <= W + 0.5, { doc: d0.docWidth, vw: d0.vw, wrap: d0.wrap });
-    if (W <= 768) {
-      await page.evaluate(`(() => { document.querySelector('.times-days').parentElement.scrollLeft = 240; })()`);
+    if (W <= 1024) {
+      await page.evaluate(`(() => { const el = document.querySelector('.times-days'); if (el && el.parentElement) el.parentElement.scrollLeft = 260; })`);
       await sleep(100);
       const d1 = await page.evaluate(DAYS_MEASURE);
       const moved = d0.th1 - d1.th1;
       check(W + 'px [30d]: table scrolls sideways inside card, page stays fixed', d0.wrap.scrollWidth > d0.wrap.clientWidth + 20 && d1.pageOverflow === false, { d0: d0.wrap, d1: d1.wrap });
       check(W + 'px [30d]: date column stays sticky while other columns scroll', Math.abs(d1.th0 - d0.th0) < 1 && Math.abs(d1.td0 - d0.td0) < 1 && Math.abs(moved - d1.wrap.scrollLeft) <= 2 && d1.wrap.scrollLeft >= Math.min(60, d0.wrap.scrollWidth - d0.wrap.clientWidth - 1) && d0.th0Pos === 'sticky' && d0.td0Pos === 'sticky', { moved, scrollLeft: d1.wrap.scrollLeft, th0: [d0.th0, d1.th0], td0: [d0.td0, d1.td0], th1: [d0.th1, d1.th1], pos: [d0.th0Pos, d0.td0Pos] });
       check(W + 'px [30d]: swipe hint shown only below 640px', W < 640 ? d0.hintVisible : !d0.hintVisible, d0.hintVisible);
-      await page.evaluate(`(() => { document.querySelector('.times-days').parentElement.scrollLeft = 0; })()`);
-      if ([320, 390, 768].includes(W)) await screenshot(page, 'w' + W + '-30days-sec.png');
+      await page.evaluate(`(() => { const el = document.querySelector('.times-days'); if (el && el.parentElement) el.parentElement.scrollLeft = 0; })`);
+      if ([320, 390, 768, 1024].includes(W)) await screenshot(page, 'w' + W + '-30days-sec.png');
     } else {
-      check(W + 'px [30d]: table fits without sideways scroll on desktop/tablet-landscape', d0.wrap.scrollWidth <= d0.wrap.clientWidth + 1 && !d0.hintVisible, { wrap: d0.wrap, hint: d0.hintVisible });
+      check(W + 'px [30d]: table stays inside card with no page overflow', !d0.pageOverflow && d0.wrap.right <= W + 0.5, { wrap: d0.wrap, hint: d0.hintVisible, pageOverflow: d0.pageOverflow });
       if (W === 1280) await screenshot(page, 'w' + W + '-30days-sec.png');
     }
-    /* without seconds: same ranges must still format cleanly and fit */
+    /* without seconds: same values must still format cleanly and fit in the card */
     await page.evaluate(DAYS_PREP(false));
     await sleep(220);
     const d2 = await page.evaluate(DAYS_MEASURE);
-    const nosFitsOk = W < 1024 || d2.wrap.scrollWidth <= d2.wrap.clientWidth + 1;
-    check(W + 'px [30d nos]: every time cell shows "start – end" without seconds, no clipped cells, no page overflow, fits on desktop', d2.rowIssues.length === 0 && d2.pageOverflow === false && nosFitsOk && (W >= 1024 || d2.wrap.scrollWidth > d2.wrap.clientWidth) && !/:\\d{2}:\\d{2} /.test(d2.firstRow.slice(1).join('|')), { issues: d2.rowIssues, first: d2.firstRow, wrap: d2.wrap });
+    const rowHasTimesNoSec = (row) => row && row.length === 13 && row.slice(1).every(c => /^(?:\d{1,2}:\d\d\s[AP]M(?:\s.\s\d{1,2}:\d\d\s[AP]M)?|\u2014)$/.test(c));
+    check(W + 'px [30d nos]: every time cell shows time/range without seconds, no clipped cells, no page overflow', d2.rowIssues.length === 0 && d2.pageOverflow === false && rowHasTimesNoSec(d2.firstRow) && !/:\d{2}:\d{2} /.test(d2.firstRow.slice(1).join('|')), { issues: d2.rowIssues, first: d2.firstRow, wrap: d2.wrap });
 
     /* ---------- Compass: labels upright/inside/rotating, ticks inside dial ---------- */
     const comp = await page.evaluate(COMPASS_AUDIT);

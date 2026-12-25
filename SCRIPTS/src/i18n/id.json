@@ -284,5 +284,15 @@
   "m_Portugal_note": "Konvensi Comunidade Islâmica de Lisboa: 18° Subuh, Dhuhur +5 menit, Maghrib +3 menit, dan Isya 77 menit setelah Maghrib.",
   "m_Custom_label": "Sudut khusus",
   "m_Custom_region": "Dimanapun",
-  "m_Custom_note": "Masukkan sudut senja Subuh dan Isya Anda sendiri. Matahari terbit, Dhuhur, Asar dan Maghrib mengikuti standar astronomi."
+  "m_Custom_note": "Masukkan sudut senja Subuh dan Isya Anda sendiri. Matahari terbit, Dhuhur, Asar dan Maghrib mengikuti standar astronomi.",
+  "textSize": "Ukuran teks",
+  "textSizeSmall": "Kecil",
+  "textSizeNormal": "Normal",
+  "textSizeLarge": "Besar",
+  "textSizeXLarge": "Ekstra besar",
+  "qibla": "Kiblat",
+  "qiblaDesc": "Arah terpendek dari lokasi Anda ke Ka'bah di Makkah, diukur dalam derajat searah jarum jam dari utara sebenarnya.",
+  "fromNorth": "searah jarum jam dari utara sebenarnya",
+  "yourLocation": "Lokasi Anda",
+  "timezone": "Zona waktu"
 }

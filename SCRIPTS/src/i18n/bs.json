@@ -284,5 +284,15 @@
   "m_Portugal_note": "Konvencija Comunidade Islâmica de Lisboa: 18° Fajr, Zhuhr +5 min, Maghrib +3 min, i Isha 77 minuta nakon Maghriba.",
   "m_Custom_label": "Prilagođeni uglovi",
   "m_Custom_region": "Bilo gdje",
-  "m_Custom_note": "Unesite svoje uglove sumraka Fadžra i Isha. Izlazak sunca, Dhuhr, Asr i Maghrib slijede standardnu ​​astronomiju."
+  "m_Custom_note": "Unesite svoje uglove sumraka Fadžra i Isha. Izlazak sunca, Dhuhr, Asr i Maghrib slijede standardnu ​​astronomiju.",
+  "textSize": "Veličina teksta",
+  "textSizeSmall": "Mala",
+  "textSizeNormal": "Normalno",
+  "textSizeLarge": "Veliki",
+  "textSizeXLarge": "Ekstra veliki",
+  "qibla": "Qibla",
+  "qiblaDesc": "Najkraći smjer od vaše lokacije do Kabe u Mekki, mjereno u stepenima u smjeru kazaljke na satu od pravog sjevera.",
+  "fromNorth": "u smjeru kazaljke na satu od pravog sjevera",
+  "yourLocation": "Vaša lokacija",
+  "timezone": "Vremenska zona"
 }

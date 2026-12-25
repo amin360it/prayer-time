@@ -284,5 +284,15 @@
   "m_Portugal_note": "里斯本伊斯兰委员会大会：晨礼 18 度，暮礼 +5 分钟，昏礼 +3 分钟，斋戒后 77 分钟。",
   "m_Custom_label": "定制角度",
   "m_Custom_region": "任何地方",
-  "m_Custom_note": "输入您自己的 Fajr 和 Isha 黄昏角度。日出、晡礼、晡礼和昏礼遵循标准天文学。"
+  "m_Custom_note": "输入您自己的 Fajr 和 Isha 黄昏角度。日出、晡礼、晡礼和昏礼遵循标准天文学。",
+  "textSize": "文字大小",
+  "textSizeSmall": "小的",
+  "textSizeNormal": "普通的",
+  "textSizeLarge": "大的",
+  "textSizeXLarge": "特大号",
+  "qibla": "朝拜",
+  "qiblaDesc": "从您所在位置到麦加天房的最短方向，从正北顺时针测量的度数。",
+  "fromNorth": "从正北顺时针方向",
+  "yourLocation": "您的位置",
+  "timezone": "时区"
 }

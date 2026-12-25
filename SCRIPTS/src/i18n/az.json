@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islamica de Lisboa konvensiyası: 18° Sübh, Zöhr +5 dəq, Məğrib +3 dəq və İşa məğribdən 77 dəqiqə sonra.",
   "m_Custom_label": "Fərdi açılar",
   "m_Custom_region": "Hər yerdə",
-  "m_Custom_note": "Öz Fəcr və İşa alaqaranlıq bucaqlarınızı daxil edin. Günəşin çıxması, zöhr, əsr və məğrib standart astronomiyaya uyğundur."
+  "m_Custom_note": "Öz Fəcr və İşa alaqaranlıq bucaqlarınızı daxil edin. Günəşin çıxması, zöhr, əsr və məğrib standart astronomiyaya uyğundur.",
+  "textSize": "Mətn ölçüsü",
+  "textSizeSmall": "Kiçik",
+  "textSizeNormal": "Normal",
+  "textSizeLarge": "Böyük",
+  "textSizeXLarge": "Əlavə böyük",
+  "qibla": "qiblə",
+  "qiblaDesc": "Yerinizdən Məkkədə Kəbəyə ən qısa istiqamət, həqiqi şimaldan saat əqrəbi istiqamətində ölçülür.",
+  "fromNorth": "əsl şimaldan saat yönünde",
+  "yourLocation": "Məkanınız",
+  "timezone": "Saat qurşağı"
 }

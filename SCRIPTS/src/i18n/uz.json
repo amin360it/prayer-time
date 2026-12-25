@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islâmica de Lisboa anjumani: 18° Bomdod, Peshin +5 daqiqa, Shom +3 daqiqa va Xuftondan 77 daqiqa keyin.",
   "m_Custom_label": "Maxsus burchaklar",
   "m_Custom_region": "Hamma joyda",
-  "m_Custom_note": "O'zingizning bomdod va tungi tungi burchaklaringizni kiriting. Quyosh chiqishi, peshin, asr va shom standart astronomiyaga amal qiladi."
+  "m_Custom_note": "O'zingizning bomdod va tungi tungi burchaklaringizni kiriting. Quyosh chiqishi, peshin, asr va shom standart astronomiyaga amal qiladi.",
+  "textSize": "Matn hajmi",
+  "textSizeSmall": "Kichik",
+  "textSizeNormal": "Oddiy",
+  "textSizeLarge": "Katta",
+  "textSizeXLarge": "Juda katta",
+  "qibla": "Qibla",
+  "qiblaDesc": "Sizning joyingizdan Makkadagi Ka'baga qadar eng qisqa yo'nalish, haqiqiy shimoldan soat yo'nalishi bo'yicha gradus bilan o'lchanadi.",
+  "fromNorth": "haqiqiy shimoldan soat yo'nalishi bo'yicha",
+  "yourLocation": "Sizning joylashuvingiz",
+  "timezone": "Vaqt mintaqasi"
 }

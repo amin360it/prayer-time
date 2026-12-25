@@ -284,5 +284,15 @@
   "m_Portugal_note": "Konvensyen Comunidade Islâmica de Lisboa: 18° Fajr, Zohor +5 min, Maghrib +3 min, dan Isya 77 minit selepas Maghrib.",
   "m_Custom_label": "Sudut tersuai",
   "m_Custom_region": "Di mana-mana sahaja",
-  "m_Custom_note": "Masukkan sudut senja Subuh dan Isya anda sendiri. Matahari terbit, Zhuhur, Asar dan Maghrib mengikut astronomi standard."
+  "m_Custom_note": "Masukkan sudut senja Subuh dan Isya anda sendiri. Matahari terbit, Zhuhur, Asar dan Maghrib mengikut astronomi standard.",
+  "textSize": "Saiz teks",
+  "textSizeSmall": "Kecil",
+  "textSizeNormal": "Biasalah",
+  "textSizeLarge": "besar",
+  "textSizeXLarge": "Lebih besar",
+  "qibla": "kiblat",
+  "qiblaDesc": "Arah terpendek dari lokasi anda ke Kaabah di Makkah, diukur dalam darjah mengikut arah jam dari utara sebenar.",
+  "fromNorth": "mengikut arah jam dari utara sebenar",
+  "yourLocation": "lokasi anda",
+  "timezone": "Zon masa"
 }

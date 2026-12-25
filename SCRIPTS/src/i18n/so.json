@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islamica de Lisboa: 18° Fajr, Dhuhr +5 min, Maghrib +3 min, iyo Isha 77 daqiiqo kadib Maghrib.",
   "m_Custom_label": "xaglaha gaarka ah",
   "m_Custom_region": "Meel kasta",
-  "m_Custom_note": "Geli xaglahaaga Fajr iyo Isha. Qorrax ka soo baxa, Dhuxar, Casar iyo Maghrib waxay raacaan xiddigiska caadiga ah."
+  "m_Custom_note": "Geli xaglahaaga Fajr iyo Isha. Qorrax ka soo baxa, Dhuxar, Casar iyo Maghrib waxay raacaan xiddigiska caadiga ah.",
+  "textSize": "Cabbirka qoraalka",
+  "textSizeSmall": "Yar",
+  "textSizeNormal": "Caadi ah",
+  "textSizeLarge": "Weyn",
+  "textSizeXLarge": "Aad u weyn",
+  "qibla": "Qibla",
+  "qiblaDesc": "Jihada ugu gaaban ee laga bilaabo goobtaada ilaa Kacbada Makkah, oo lagu qiyaaso darajooyin saacada u jeeda waqooyiga dhabta ah.",
+  "fromNorth": "saacada u jihaysan dhanka waqooyi ee runta ah",
+  "yourLocation": "Goobtaada",
+  "timezone": "Aagga waqtiga"
 }

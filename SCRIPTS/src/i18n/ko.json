@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islâmica de Lisboa 컨벤션: 18° Fajr, Dhuhr +5분, Maghrib +3분, Isha는 Maghrib 이후 77분입니다.",
   "m_Custom_label": "맞춤 각도",
   "m_Custom_region": "어딘가에",
-  "m_Custom_note": "자신만의 Fajr 및 Isha 황혼 각도를 입력하세요. Sunrise, Dhuhr, Asr 및 Maghrib은 표준 천문학을 따릅니다."
+  "m_Custom_note": "자신만의 Fajr 및 Isha 황혼 각도를 입력하세요. Sunrise, Dhuhr, Asr 및 Maghrib은 표준 천문학을 따릅니다.",
+  "textSize": "텍스트 크기",
+  "textSizeSmall": "작은",
+  "textSizeNormal": "정상",
+  "textSizeLarge": "크기가 큰",
+  "textSizeXLarge": "특대",
+  "qibla": "키블라",
+  "qiblaDesc": "현재 위치에서 메카의 카바까지의 최단 방향으로, 정북에서 시계 방향으로 측정합니다.",
+  "fromNorth": "진북에서 시계방향으로",
+  "yourLocation": "귀하의 위치",
+  "timezone": "시간대"
 }

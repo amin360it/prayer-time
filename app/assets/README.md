@@ -22,9 +22,9 @@ from a CDN or Google Fonts.
 | `manifest.json` | Integrity manifest: `path`, `bytes`, `sha256` and `source` for every file above | Regenerated/updated by the asset and i18n build tools |
 
 `assets/README.md` and `assets/manifest.json` themselves are not listed in the manifest.
-There are currently **49 manifest files / 2,542,901 bytes** (30 font files, 4 JS bundles, 4 SVGs,
-`fonts.css`, 10 licenses). The generated translation bundle (`js/i18n.js`, 531,833 bytes; 30
-languages × 277 keys) is rebuilt whenever translations change. The root
+There are currently **49 manifest files / 2,552,963 bytes** (30 font files, 4 JS bundles, 4 SVGs,
+`fonts.css`, 10 licenses). The generated translation bundle (`js/i18n.js`, 541,895 bytes; 30
+languages × 286 keys) is rebuilt whenever translations change. The root
 `manifest.webmanifest` and `sw.js` provide the installable/offline app shell for http(s) hosting.
 
 ## Manifest and integrity checks
@@ -45,7 +45,7 @@ The offline verifier:
    `../fonts/*.woff2` URLs, all 30 font files referenced, no remote/absolute URLs).
 5. Checks the root web manifest link/file and offline service-worker registration/`sw.js` exist.
 
-The check currently reports **103 passed, 0 failed**.
+The check currently reports **106 passed, 0 failed**.
 
 Run it after any change under `assets/` or `index.html`; it is the last step of `build.bat`.
 

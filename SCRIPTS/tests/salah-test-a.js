@@ -240,7 +240,11 @@ function refTimes(loc, dateParts, meta, opts) {
       const r0 = d.thirtyDays[0], r1 = d.thirtyDays[1];
       const rangesOk = d.thirtyDays.length === 30 && d.thirtyDays.every(r => r.ranges && ['fajr','dhuhr','asr','maghrib','isha'].every(k => r.ranges[k].includes(' – ') && !r.ranges[k].includes('—')));
       const rowOk = r0.ranges.fajr === r0.fajr + ' – ' + r0.fajrEnd && r0.ranges.dhuhr === r0.dhuhr + ' – ' + r0.asr && r0.ranges.asr === r0.asr + ' – ' + r0.maghrib && r0.ranges.maghrib === r0.maghrib + ' – ' + r0.isha && r0.ranges.isha === r0.isha + ' – ' + r1.fajr;
-      return { fiveOk, five, keysOk, other, edges, b611, morning, imsakNow, late, ramadan, rangesOk, rowOk, r0: JSON.parse(JSON.stringify(r0.ranges)), r1fajr: String(r1.fajr) };
+      const allKeys = Object.keys(r0.all || {});
+      const allKeysOk = allKeys.join(',') === 'imsak,fajr,sunrise,duha,dhuhr,asr,maghrib,awwabin,isha,midnight,witr,tahajjud';
+      const allShapeOk = allKeysOk && [r0.all.imsak, r0.all.midnight].every(t => /^\\d{1,2}:\\d{2}/.test(t) && !t.includes('—')) && ['fajr','sunrise','duha','dhuhr','asr','maghrib','awwabin','isha','witr','tahajjud'].every(k => r0.all[k].includes(' – ') && !r0.all[k].includes('—'));
+      const allLinkOk = allKeysOk && r0.all.fajr === r0.ranges.fajr && r0.all.dhuhr === r0.ranges.dhuhr && r0.all.asr === r0.ranges.asr && r0.all.maghrib === r0.ranges.maghrib && r0.all.awwabin === r0.ranges.maghrib && r0.all.isha === r0.ranges.isha && r0.all.witr === r0.ranges.isha && r0.all.sunrise.startsWith(r0.sunrise + ' – ') && r0.all.duha.endsWith(' – ' + r0.dhuhr) && r0.all.tahajjud.endsWith(' – ' + r1.fajr) && d.thirtyDays.every(r => r.all && Object.keys(r.all).length === 12 && r.all.fajr !== '—');
+      return { fiveOk, five, keysOk, other, edges, b611, morning, imsakNow, late, ramadan, rangesOk, rowOk, allKeysOk, allShapeOk, allLinkOk, all: JSON.parse(JSON.stringify(r0.all || {})), r0: JSON.parse(JSON.stringify(r0.ranges)), r1fajr: String(r1.fajr) };
     } finally { d.now = new Date(); d.resetPreferences(); d.recalculate(); d.startClock(); }
   })()`);
   check('5 Prayers list has exactly Fajr, Dhuhr, Asr, Maghrib, Isha with start/end dates', s.fiveOk, s.five);
@@ -253,6 +257,7 @@ function refTimes(loc, dateParts, meta, opts) {
   check('Ramadan adds Tarawih to Other (Isha -> Fajr)', s.ramadan.isRamadan === true && s.ramadan.keys === 'imsak,sunrise,duha,awwabin,night,witr,tarawih,tahajjud', s.ramadan);
   check('30-day rows carry start–end ranges for all five prayers (30 rows)', s.rangesOk, s.r0);
   check('30-day ranges equal start – end (Isha ends at next day Fajr)', s.rowOk && s.r0.isha.endsWith(s.r1fajr), { r0: s.r0, r1fajr: s.r1fajr });
+  check('30-day rows carry all 12 Today time values in row.all (single times + start–end windows)', s.allShapeOk && s.allLinkOk, { keys: s.allKeysOk, shape: s.allShapeOk, link: s.allLinkOk, all: s.all });
 
   const tabsUi = await page.evaluate(`(async () => {
     const d = ${D};
@@ -360,8 +365,10 @@ function refTimes(loc, dateParts, meta, opts) {
   check('Now/Next badges in the combined timetable match the current/next items', tabsUi.default.nowBadgeCount === tabsUi.default.current.length && tabsUi.default.nextBadgeCount === tabsUi.default.next.length && tabsUi.default.current.join('|') === 'Maghrib' && tabsUi.default.current.includes(tabsUi.default.live[0]) && tabsUi.default.next.join('|') === 'Isha', { current: tabsUi.default.current, next: tabsUi.default.next, live: tabsUi.default.live, now: tabsUi.default.nowBadgeCount, nxt: tabsUi.default.nextBadgeCount });
   check('Fajr row shows name, Arabic and both start/end times', /Fajr/.test(tabsUi.default.fajrCard) && /[\u0600-\u06FF]/.test(tabsUi.default.fajrCard) && (tabsUi.default.fajrCard.match(/AM|PM/g) || []).length >= 2, tabsUi.default.fajrCard);
   const dayHeads = tabsUi.afterDays.head.split('|');
-  check('30 days tab renders 30 rows with start–end headers (to Sunrise/Asr/Maghrib/Isha/Fajr)', tabsUi.afterDays.days && !tabsUi.afterDays.today && tabsUi.afterDays.rows === 30 && dayHeads.length === 6 && dayHeads[1] === 'Fajr to Sunrise' && dayHeads[2] === 'Dhuhr to Asr' && dayHeads[3] === 'Asr to Maghrib' && dayHeads[4] === 'Maghrib to Isha' && dayHeads[5] === 'Isha to Fajr', tabsUi.afterDays.head);
-  check('30 days first row cells show "start – end" windows; Based on bar hidden', (tabsUi.afterDays.firstRow.match(/ – /g) || []).length === 5 && /Fajr|Dec|Today/.test(tabsUi.afterDays.firstRow) && !tabsUi.afterDays.basedOn && tabsUi.afterDays.active === '30 days', tabsUi.afterDays.firstRow);
+  const expDayHeads = 'Date|Imsak|Fajr to Sunrise|Sunrise|Duha / Ishraq|Dhuhr to Asr|Asr to Maghrib|Maghrib to Isha|Awwabin|Isha to Fajr|Night & Islamic midnight|Witr|Tahajjud / Qiyam';
+  const dayCells = tabsUi.afterDays.firstRow.split('|');
+  check('30 days tab renders 30 rows with 13 columns: Date + all Today times (Imsak, ranges, Sunrise, Duha, Awwabin, Night, Witr, Tahajjud)', tabsUi.afterDays.days && !tabsUi.afterDays.today && tabsUi.afterDays.rows === 30 && dayHeads.length === 13 && dayHeads.join('|') === expDayHeads, { heads: dayHeads, expected: expDayHeads });
+  check('30 days first row shows all 12 time cells (10 start – end windows, 2 single times, no dash placeholders, no clipped empty cells); Based on bar hidden', dayCells.length === 13 && (tabsUi.afterDays.firstRow.match(/ – /g) || []).length === 10 && dayCells.slice(1).every(c => /\d{1,2}:\d{2}/.test(c) && !c.includes('—')) && dayCells[0].includes('Today') && !tabsUi.afterDays.basedOn && tabsUi.afterDays.active === '30 days', tabsUi.afterDays.firstRow);
   check('clicking back to Today reactivates it', tabsUi.backActive === 'Today', tabsUi.backActive);
 
   // 3e. Comparison table has been removed from the UI
@@ -460,7 +467,7 @@ function refTimes(loc, dateParts, meta, opts) {
   await page.send('Page.reload'); await sleep(300); await waitReady(page);
   const restored = await page.evaluate(`(() => { const d = ${D}; return { settings: JSON.parse(JSON.stringify(d.settings)), methodCustomized: d.methodCustomized, loc: JSON.parse(JSON.stringify(d.location)), cards: d.prayerCards.map(p => p.time), summary: d.methodSummary, method: d.settings.method, label: d.methodInfo.label, adjValues: [...document.querySelectorAll('.drawer-body section')].find(s => s.textContent.includes('Fine adjustments')).querySelectorAll('input') ? [...[...document.querySelectorAll('.drawer-body section')].find(s => s.textContent.includes('Fine adjustments')).querySelectorAll('input')].map(i => i.value) : null, customShown: !!(document.querySelector('#custom-fajr') && document.querySelector('#custom-fajr').offsetParent !== null) }; })()`);
   console.log('   restored after reload:', JSON.stringify(restored.settings));
-  const expSettings = { method: 'Custom', madhab: 'hanafi', highLatitudeRule: 'seventh', shafaq: 'ahmer', hour12: false, showSeconds: true, adjustments: { fajr: -7, sunrise: 2, dhuhr: 3, asr: -4, maghrib: 5, isha: 6 }, customFajr: 14.5, customIsha: 13.2, lang: 'en', countryCode: '', onboarded: false, theme: 'dark' };
+  const expSettings = { method: 'Custom', madhab: 'hanafi', highLatitudeRule: 'seventh', shafaq: 'ahmer', hour12: false, showSeconds: true, adjustments: { fajr: -7, sunrise: 2, dhuhr: 3, asr: -4, maghrib: 5, isha: 6 }, customFajr: 14.5, customIsha: 13.2, lang: 'en', countryCode: '', onboarded: false, theme: 'dark', textScale: 'normal' };
   check('ALL custom settings restored identically after reload', JSON.stringify({ ...restored.settings }) === JSON.stringify(expSettings), restored.settings);
   check('methodCustomized restored as true', restored.methodCustomized === true);
   check('restored method label + summary', restored.label === 'Custom angles' && restored.summary === 'Fajr 14.5° · Isha 13.2°', { label: restored.label, summary: restored.summary });
@@ -476,7 +483,7 @@ function refTimes(loc, dateParts, meta, opts) {
 
   // Reset preferences: defaults + country default (Egypt -> Egyptian), storage updated
   const reset = await page.evaluate(`(() => { const d = ${D}; d.resetPreferences(); return { settings: JSON.parse(JSON.stringify(d.settings)), method: d.settings.method, methodCustomized: d.methodCustomized, stored: JSON.parse(localStorage.getItem('salah.settings.v1')), cards: d.prayerCards.map(p => p.time), toast: d.toast }; })()`);
-  check('reset preferences restores every default and Egypt default method (Egyptian)', reset.method === 'Egyptian' && reset.settings.madhab === 'shafi' && reset.settings.hour12 === true && reset.settings.showSeconds === false && reset.settings.highLatitudeRule === 'auto' && reset.settings.shafaq === 'general' && reset.settings.customFajr === 18 && reset.settings.customIsha === 17 && reset.settings.adjustments.fajr === 0 && reset.settings.adjustments.isha === 0 && reset.methodCustomized === false && reset.stored.method === 'Egyptian' && reset.stored.methodCustomized === false, reset.settings);
+  check('reset preferences restores every default and Egypt default method (Egyptian)', reset.method === 'Egyptian' && reset.settings.madhab === 'shafi' && reset.settings.hour12 === true && reset.settings.showSeconds === false && reset.settings.highLatitudeRule === 'auto' && reset.settings.shafaq === 'general' && reset.settings.customFajr === 18 && reset.settings.customIsha === 17 && reset.settings.adjustments.fajr === 0 && reset.settings.adjustments.isha === 0 && reset.settings.textScale === 'normal' && reset.methodCustomized === false && reset.stored.method === 'Egyptian' && reset.stored.methodCustomized === false, reset.settings);
   const refReset = refTimes(keptLoc = { name: 'Cairo', lat: 30.0444, lng: 31.2357, timezone: 'Africa/Cairo' }, await page.evaluate(`JSON.parse(JSON.stringify(${D}.todayParts))`), methodsMeta.find(m => m.id === 'Egyptian'), { hour12: true });
   check('times after reset match Egyptian method reference', JSON.stringify(reset.cards) === JSON.stringify(PRAYERS.map(k => refReset[k])), { app: reset.cards, ref: PRAYERS.map(k => refReset[k]) });
 
@@ -810,7 +817,8 @@ function refTimes(loc, dateParts, meta, opts) {
       sticky: { position: st.position, left: st.left, right: st.right, textAlign: st.textAlign },
       pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       modalOpen: document.documentElement.classList.contains('modal-open'),
-      headerOverflow: drawer.querySelector('.border-b').scrollWidth > drawer.querySelector('.border-b').clientWidth + 1
+      headerOverflow: drawer.querySelector('.border-b').scrollWidth > drawer.querySelector('.border-b').clientWidth + 1,
+      rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize)
     };
     d.tab = 'five';
     d.settingsOpen = false;
@@ -821,7 +829,7 @@ function refTimes(loc, dateParts, meta, opts) {
   await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await sleep(250);
   check('RTL mobile (390px): drawer slides from the left full-width with close button on left and localized title', rtlMobile.dir === 'rtl' && rtlMobile.drawer.left === 0 && rtlMobile.drawer.right === 390 && rtlMobile.drawer.width === 390 && rtlMobile.close.left >= 0 && rtlMobile.close.right <= 150 && rtlMobile.titleMatches && /[\u0600-\u06FF]/.test(rtlMobile.title) && rtlMobile.headerOverflow === false && rtlMobile.modalOpen === true, rtlMobile);
-  check('RTL mobile (390px): select icon/padding mirrored and sticky 30-day date column pinned right', rtlMobile.select.dir === 'rtl' && rtlMobile.select.bgPos !== bd.selectBgPos && rtlMobile.select.padL === '32px' && rtlMobile.select.padR === '12px' && rtlMobile.select.left >= 0 && rtlMobile.select.right <= 390 && rtlMobile.sticky.position === 'sticky' && rtlMobile.sticky.left === 'auto' && rtlMobile.sticky.right === '0px' && rtlMobile.sticky.textAlign === 'start' && rtlMobile.pageOverflow === false, rtlMobile);
+  check('RTL mobile (390px): select icon/padding mirrored and sticky 30-day date column pinned right', rtlMobile.select.dir === 'rtl' && rtlMobile.select.bgPos !== bd.selectBgPos && rtlMobile.rootPx === 14.5 && Math.abs(parseFloat(rtlMobile.select.padL) - rtlMobile.rootPx * 2) < 0.05 && Math.abs(parseFloat(rtlMobile.select.padR) - rtlMobile.rootPx * 0.75) < 0.05 && rtlMobile.select.left >= 0 && rtlMobile.select.right <= 390 && rtlMobile.sticky.position === 'sticky' && rtlMobile.sticky.left === 'auto' && rtlMobile.sticky.right === '0px' && rtlMobile.sticky.textAlign === 'start' && rtlMobile.pageOverflow === false, rtlMobile);
   await page.evaluate(`(async () => {
     const d = ${D};
     d.tab = 'five'; d.settingsOpen = false;
@@ -855,6 +863,101 @@ function refTimes(loc, dateParts, meta, opts) {
     return { isLight: d.isLight, cls: document.documentElement.classList.contains('light'), meta: document.getElementById('theme-color-meta').content, stored: JSON.parse(localStorage.getItem('salah.settings.v1')).theme, pressed: document.querySelector('header button[aria-pressed]').getAttribute('aria-pressed') };
   })()`);
   check('dark mode toggle restores default dark theme and persists', !themeOff.isLight && !themeOff.cls && themeOff.meta === '#04100d' && themeOff.stored === 'dark' && themeOff.pressed === 'false', themeOff);
+
+  /* Full Qibla section: standalone card, larger compass, three detail cards, Sun below */
+  const qiblaUi = await page.evaluate(`(() => {
+    const d = ${D};
+    const h = document.getElementById('qibla-heading');
+    const sec = h.closest('section');
+    const sun = document.getElementById('sun-heading').closest('section');
+    const compasses = [...document.querySelectorAll('.compass')];
+    const comp = sec.querySelector('.compass');
+    const norm = s => String(s || '').replace(/\\s+/g, ' ').trim();
+    const firstRow = sec.firstElementChild;
+    const q = {
+      kicker: norm(firstRow.querySelector('p').textContent),
+      heading: norm(h.textContent),
+      desc: norm(firstRow.querySelector('p.max-w-2xl').textContent),
+      north: norm(firstRow.querySelector('span').textContent),
+      compassCount: compasses.length, compassInQibla: !!comp && sec.contains(comp), compassLarge: !!comp && comp.classList.contains('compass-lg'),
+      compassRect: comp ? { w: comp.getBoundingClientRect().width, h: comp.getBoundingClientRect().height } : null,
+      cards: [...sec.querySelectorAll('.grid .rounded-xl')].map(c => norm(c.textContent)),
+      sunAfterQibla: !!(sec.compareDocumentPosition(sun) & Node.DOCUMENT_POSITION_FOLLOWING),
+      sunHasCompass: !!sun.querySelector('.compass'),
+      compassSupported: d.compassSupported, hasButton: !!sec.querySelector('button'),
+      qiblaLabel: d.qiblaLabel, locName: d.location.name, tz: d.location.timezone,
+      exp: { kicker: d.t('qibla'), heading: d.t('qiblaDirection'), desc: d.t('qiblaDesc'), north: d.t('trueNorth'), dirLabel: d.t('qiblaDirection'), fromNorth: d.t('fromNorth'), locLabel: d.t('yourLocation'), tzLabel: d.t('timezone') }
+    };
+    return q;
+  })()`);
+  check('Qibla is a standalone full-width section above Sun: kicker/heading/description/true-north badge localized and larger compass inside', qiblaUi.kicker === qiblaUi.exp.kicker && qiblaUi.kicker === 'Qibla' && qiblaUi.heading === qiblaUi.exp.heading && qiblaUi.desc === qiblaUi.exp.desc && /\u2192|shortest direction/.test(qiblaUi.desc) && qiblaUi.north === qiblaUi.exp.north && qiblaUi.compassCount === 1 && qiblaUi.compassInQibla && qiblaUi.compassLarge && qiblaUi.compassRect && qiblaUi.compassRect.w >= 160 && qiblaUi.compassRect.h >= 160 && qiblaUi.sunAfterQibla && !qiblaUi.sunHasCompass && (!qiblaUi.compassSupported || qiblaUi.hasButton), qiblaUi);
+  check('Qibla detail cards show direction from true north, location and timezone', qiblaUi.cards.length === 3 && qiblaUi.cards[0].includes(qiblaUi.exp.dirLabel) && qiblaUi.cards[0].includes(qiblaUi.qiblaLabel) && qiblaUi.cards[0].includes(qiblaUi.exp.fromNorth) && qiblaUi.cards[1].includes(qiblaUi.exp.locLabel) && qiblaUi.cards[1].includes(qiblaUi.locName) && qiblaUi.cards[2].includes(qiblaUi.exp.tzLabel) && qiblaUi.cards[2].includes(qiblaUi.tz), qiblaUi.cards);
+  const liveCompass = await page.evaluate(`(async () => {
+    const d = ${D};
+    if (!d.compassSupported) return { skipped: true };
+    const sec = document.getElementById('qibla-heading').closest('section');
+    const btn = () => [...sec.querySelectorAll('button')].find(b => b.offsetParent !== null) || null;
+    d.toggleCompass();
+    await new Promise(r => setTimeout(r, 100));
+    const on = { enabled: d.compassEnabled, label: btn() ? btn().textContent.trim() : '', pressed: btn() ? btn().getAttribute('aria-pressed') : '' };
+    const ev = new Event('deviceorientationabsolute');
+    Object.defineProperty(ev, 'absolute', { value: true });
+    Object.defineProperty(ev, 'alpha', { value: 90 });
+    window.dispatchEvent(ev);
+    await new Promise(r => setTimeout(r, 80));
+    const heading = Math.round(d.heading);
+    const headingText = [...sec.querySelectorAll('p')].map(p => p.textContent.replace(/\\s+/g, ' ').trim()).find(s => s.startsWith(d.t('heading'))) || '';
+    d.toggleCompass();
+    await new Promise(r => setTimeout(r, 90));
+    const off = { enabled: d.compassEnabled, label: btn() ? btn().textContent.trim() : '', pressed: btn() ? btn().getAttribute('aria-pressed') : '' };
+    return { skipped: false, on, heading, headingText, off, exp: { onLabel: d.t('compassOn'), offLabel: d.t('enableCompass'), heading: d.t('heading') } };
+  })()`);
+  check('Qibla live-compass button toggles on/off, updates heading from device orientation and reflects aria-pressed', liveCompass.skipped || (liveCompass.on.enabled === true && liveCompass.on.label === liveCompass.exp.onLabel && liveCompass.on.pressed === 'true' && liveCompass.heading === 270 && liveCompass.headingText === liveCompass.exp.heading + ' 270°' && liveCompass.off.enabled === false && liveCompass.off.label === liveCompass.exp.offLabel && liveCompass.off.pressed === 'false'), liveCompass);
+
+  /* Global responsive text size setting (root rem scaling, persisted, pre-paint restored) */
+  const tsUi = await page.evaluate(`(async () => {
+    const d = ${D};
+    const root = document.documentElement;
+    const info = () => ({ attr: root.getAttribute('data-text-scale'), px: parseFloat(getComputedStyle(root).fontSize), setting: d.settings.textScale, stored: (JSON.parse(localStorage.getItem('salah.settings.v1') || '{}')).textScale });
+    const opts = [['small', 'textSizeSmall', 14], ['normal', 'textSizeNormal', 16], ['large', 'textSizeLarge', 18], ['xlarge', 'textSizeXLarge', 20]];
+    const norm = s => String(s || '').replace(/\\s+/g, ' ').trim();
+    const before = info();
+    d.settingsOpen = true;
+    await new Promise(r => setTimeout(r, 750));
+    const section = [...document.querySelectorAll('.drawer section')].find(s => { const l = s.querySelector('.field-label'); return l && norm(l.textContent) === d.t('textSize'); });
+    const buttons = section ? [...section.querySelectorAll('button.radio-row')] : [];
+    const labels = buttons.map(b => norm(b.textContent));
+    const seq = {};
+    for (const [v, k, px] of opts) {
+      const b = buttons.find(x => norm(x.textContent) === d.t(k));
+      if (b) b.click();
+      await new Promise(r => setTimeout(r, 100));
+      seq[v] = Object.assign({ clicked: !!b, active: !!(b && b.classList.contains('is-active')), expPx: px, expLabel: d.t(k) }, info());
+    }
+    const activeCount = buttons.filter(b => b.classList.contains('is-active')).length;
+    // leave Large selected and close the drawer; next step reloads to verify persistence + pre-paint
+    const largeBtn = buttons.find(x => norm(x.textContent) === d.t('textSizeLarge'));
+    if (largeBtn) largeBtn.click();
+    await new Promise(r => setTimeout(r, 120));
+    return { before, sectionFound: !!section, labelText: section ? norm(section.querySelector('.field-label').textContent) : '', labels, expLabels: opts.map(o => d.t(o[1])), seq, activeCount, afterLarge: info(), close: (() => { d.settingsOpen = false; return true; })() };
+  })()`);
+  const tsSeqOk = ['small', 'normal', 'large', 'xlarge'].every(v => tsUi.seq[v] && tsUi.seq[v].clicked && tsUi.seq[v].active && tsUi.seq[v].attr === v && tsUi.seq[v].setting === v && tsUi.seq[v].stored === v && Math.abs(tsUi.seq[v].px - tsUi.seq[v].expPx) < 0.05);
+  check('Settings drawer has Text size options (Small/Normal/Large/Extra large) that scale the root font, apply data-text-scale and persist immediately', tsUi.sectionFound && tsUi.labelText === 'Text size' && tsUi.before.attr === 'normal' && tsUi.before.px === 16 && tsUi.labels.join('|') === 'Small|Normal|Large|Extra large' && tsUi.labels.join('|') === tsUi.expLabels.join('|') && tsSeqOk && tsUi.activeCount === 1 && tsUi.afterLarge.attr === 'large' && tsUi.afterLarge.px === 18 && tsUi.afterLarge.stored === 'large', tsUi);
+
+  const preScript = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__preScale = null; try { new MutationObserver(function () { var a = document.documentElement && document.documentElement.getAttribute('data-text-scale'); if (a && !window.__preScale) window.__preScale = { attr: a, alpine: !!window.Alpine }; }).observe(document, { attributes: true, attributeFilter: ['data-text-scale'], subtree: true }); } catch (_) { window.__preErr = String(_); }` });
+  await page.send('Page.reload'); await sleep(450); await waitReady(page);
+  const tsReload = await page.evaluate(`(async () => {
+    const d = ${D};
+    const root = document.documentElement;
+    const info = () => ({ attr: root.getAttribute('data-text-scale'), px: parseFloat(getComputedStyle(root).fontSize), setting: d.settings.textScale, stored: (JSON.parse(localStorage.getItem('salah.settings.v1') || '{}')).textScale });
+    const restored = Object.assign({ pre: window.__preScale, preErr: window.__preErr || null, light: root.classList.contains('light') }, info());
+    d.setTextScale('normal');
+    await new Promise(r => setTimeout(r, 110));
+    const back = info();
+    return { restored, back, activeNormals: [...document.querySelectorAll('.drawer button.radio-row')].filter(b => b.classList.contains('is-active') && b.textContent.trim() === d.t('textSizeNormal')).length };
+  })()`);
+  await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: preScript.identifier });
+  check('Text size=large survives reload: pre-paint head script sets data-text-scale before Alpine, root renders 18px, and resetting to Normal restores 16px', tsReload.restored.pre && tsReload.restored.pre.attr === 'large' && tsReload.restored.pre.alpine === false && tsReload.restored.attr === 'large' && tsReload.restored.setting === 'large' && tsReload.restored.stored === 'large' && tsReload.restored.px === 18 && tsReload.restored.light === false && tsReload.back.attr === 'normal' && tsReload.back.setting === 'normal' && tsReload.back.stored === 'normal' && tsReload.back.px === 16, tsReload);
 
   console.log('\n== Runtime errors (page 1) ==');
   console.log(page.errors.length ? page.errors.join('\n') : '  none');

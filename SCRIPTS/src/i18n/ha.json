@@ -284,5 +284,15 @@
   "m_Portugal_note": "Comunidade Islâmica de Lisboa: 18° Fajr, Dhuhr +5 min, Maghrib +3 min, da Isha Minti 77 bayan Maghrib.",
   "m_Custom_label": "Kusurwoyi na al'ada",
   "m_Custom_region": "Ko'ina",
-  "m_Custom_note": "Shiga naku kusurwoyin fajr da isha. Fitowar Alfijir, Dhuhr, Asr da Maghrib suna bin daidaitaccen ilimin taurari."
+  "m_Custom_note": "Shiga naku kusurwoyin fajr da isha. Fitowar Alfijir, Dhuhr, Asr da Maghrib suna bin daidaitaccen ilimin taurari.",
+  "textSize": "Girman rubutu",
+  "textSizeSmall": "Karami",
+  "textSizeNormal": "Na al'ada",
+  "textSizeLarge": "Babba",
+  "textSizeXLarge": "Babban babba",
+  "qibla": "Alqibla",
+  "qiblaDesc": "Hanya mafi guntu daga wurin da kuke zuwa Ka'aba a Makkah, auna ma'auni a kusa da agogo daga arewa ta gaskiya.",
+  "fromNorth": "agogon hannu daga arewa na gaskiya",
+  "yourLocation": "Wurin ku",
+  "timezone": "Yankin lokaci"
 }
