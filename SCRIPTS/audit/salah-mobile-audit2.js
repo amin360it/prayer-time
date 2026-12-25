@@ -526,14 +526,14 @@ const MODAL_AUDIT = `(async () => {
     check(W + 'px [30d]: every time cell shows time/range (with seconds where applicable), no clipped cells, 1 Today badge', d0.rowIssues.length === 0 && d0.todayBadges === 1 && rowHasTimes(d0.firstRow) && rowHasTimes(d0.lastRow), { issues: d0.rowIssues, today: d0.todayBadges, first: d0.firstRow, last: d0.lastRow });
     check(W + 'px [30d]: no page overflow', !d0.pageOverflow && d0.docWidth <= W + 0.5 && d0.wrap.right <= W + 0.5, { doc: d0.docWidth, vw: d0.vw, wrap: d0.wrap });
     if (W <= 1024) {
-      await page.evaluate(`(() => { const el = document.querySelector('.times-days'); if (el && el.parentElement) el.parentElement.scrollLeft = 260; })`);
+      await page.evaluate(`(() => { const el = document.querySelector('.times-days'); if (el && el.parentElement) el.parentElement.scrollLeft = 260; })()`);
       await sleep(100);
       const d1 = await page.evaluate(DAYS_MEASURE);
       const moved = d0.th1 - d1.th1;
       check(W + 'px [30d]: table scrolls sideways inside card, page stays fixed', d0.wrap.scrollWidth > d0.wrap.clientWidth + 20 && d1.pageOverflow === false, { d0: d0.wrap, d1: d1.wrap });
       check(W + 'px [30d]: date column stays sticky while other columns scroll', Math.abs(d1.th0 - d0.th0) < 1 && Math.abs(d1.td0 - d0.td0) < 1 && Math.abs(moved - d1.wrap.scrollLeft) <= 2 && d1.wrap.scrollLeft >= Math.min(60, d0.wrap.scrollWidth - d0.wrap.clientWidth - 1) && d0.th0Pos === 'sticky' && d0.td0Pos === 'sticky', { moved, scrollLeft: d1.wrap.scrollLeft, th0: [d0.th0, d1.th0], td0: [d0.td0, d1.td0], th1: [d0.th1, d1.th1], pos: [d0.th0Pos, d0.td0Pos] });
       check(W + 'px [30d]: swipe hint shown only below 640px', W < 640 ? d0.hintVisible : !d0.hintVisible, d0.hintVisible);
-      await page.evaluate(`(() => { const el = document.querySelector('.times-days'); if (el && el.parentElement) el.parentElement.scrollLeft = 0; })`);
+      await page.evaluate(`(() => { const el = document.querySelector('.times-days'); if (el && el.parentElement) el.parentElement.scrollLeft = 0; })()`);
       if ([320, 390, 768, 1024].includes(W)) await screenshot(page, 'w' + W + '-30days-sec.png');
     } else {
       check(W + 'px [30d]: table stays inside card with no page overflow', !d0.pageOverflow && d0.wrap.right <= W + 0.5, { wrap: d0.wrap, hint: d0.hintVisible, pageOverflow: d0.pageOverflow });

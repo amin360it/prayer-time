@@ -283,7 +283,7 @@
     color: #f7e7c2; box-shadow: inset 0 0 0 1px rgba(232, 195, 122, .3), 0 6px 16px -12px rgba(232, 195, 122, .8);
   }
 
-  .table-wrap { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #1d5c4d #071713; }
+  .table-wrap { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #1d5c4d #071713; }
   .table-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
   .table-wrap::-webkit-scrollbar-track { background: #071713; }
   .table-wrap::-webkit-scrollbar-thumb { background: #1d5c4d; border-radius: 99px; border: 2px solid #071713; }
@@ -516,10 +516,10 @@
 
   @media (pointer: coarse) {
     .input, select.input { font-size: max(1rem, 16px); }
-    .btn-gold, .btn-ghost, .icon-btn { min-height: 2.75rem; }
-    .icon-btn { height: 2.75rem; width: 2.75rem; }
+    .btn-gold, .btn-ghost, .icon-btn { min-height: 44px; }
+    .icon-btn { height: 44px; width: 44px; }
     .location-chip { padding: .68rem .8rem; font-size: .8rem; }
-    .tab-btn { min-height: 2.5rem; padding: .55rem .95rem; font-size: .78rem; }
+    .tab-btn { min-height: 40px; padding: .55rem .95rem; font-size: .78rem; }
     .seg-btn { padding: .58rem .5rem; }
     .radio-row { padding: .62rem .6rem; }
     .icon-btn-sm { height: 2.25rem; width: 2.25rem; }
@@ -701,7 +701,16 @@
   html.light .input { border-color: rgba(16, 42, 35, .16); background: rgba(255, 255, 255, .8); color: #102a23; }
   html.light .input:hover { border-color: rgba(16, 42, 35, .28); }
   html.light .input:focus { border-color: rgba(184, 137, 47, .65); background: #fff; }
-  html.light select.input { background-image: url("assets/img/select-chevron-light.svg"); }
+  
+  html.light select.input {
+    background-image: url("assets/img/select-chevron-light.svg");
+    background-repeat: no-repeat;
+    background-size: 2rem;
+    background-position-y: center;
+    background-position-x: right;
+    background-blend-mode: overlay;
+}
+  
   html.light select.input option, html.light select.input optgroup { background: #ffffff; color: #102a23; }
   html.light .seg { background: rgba(16, 42, 35, .06); border-color: rgba(16, 42, 35, .12); }
   html.light .seg-btn { color: rgba(16, 42, 35, .7); }
@@ -2171,6 +2180,7 @@ const ICONS = {
 
 /* ------------------------------ helpers ------------------------------ */
 function pad2(n) { return String(n).padStart(2, '0'); }
+function addMinutes(date, mins) { return isValidDate(date) ? new Date(date.getTime() + mins * 60000) : null; }
 function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
 function clampNum(v, fallback, min, max) { const n = Number(v); return isFinite(n) && v !== '' && v !== null ? clamp(n, min, max) : fallback; }
 function isValidDate(d) { return d instanceof Date && !isNaN(d.getTime()); }
@@ -2956,6 +2966,16 @@ function prayerApp() {
     get utcOffsetLabel() { return offsetLabel(this.now, this.location.timezone || 'UTC'); },
     get coordsLabel() {
       return Number(this.location.lat).toFixed(4) + '°, ' + Number(this.location.lng).toFixed(4) + '°';
+    },
+    get locationLabel() {
+      const name = String(this.location.name || '').trim();
+      const region = String(this.location.region || '').trim();
+      const country = String(this.location.country || '').trim();
+      const parts = [];
+      if (name) parts.push(name);
+      if (region && region.toLowerCase() !== name.toLowerCase()) parts.push(region);
+      if (country && country.toLowerCase() !== name.toLowerCase() && country.toLowerCase() !== region.toLowerCase()) parts.push(country);
+      return parts.join(', ');
     },
     get gregorian() {
       try {
